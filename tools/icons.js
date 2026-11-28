@@ -1,12 +1,16 @@
-// The icons of the family — Lily#, Lily# Sound Font, Calamo, Cantoria, Shosa, Dettato — from one recipe
-// (owner's decisions 2026-11-14, DESIGN.md 24.1):
+// The icons of the family — Lily#, Lily# Sound Font, Calamo, Cantoria, Orecchiante, Shosa, Bamen,
+// Suonatore — from one recipe (owner's decisions 2026-11-14 and 2026-11-29, DESIGN.md 24.1):
 //
 //   - a 128x128 dark rounded tile (#2d2d30 -> #1e1e1e), one symbol of Emmentaler in one colour;
 //   - every glyph untouched, only sized and placed, and from one cut, emmentaler-14 — but Shosa's turn,
 //     which is too heavy in that cut and is taken from the standard one, emmentaler-20. Lily# sets two
 //     glyphs as LilyPond engraves them (a G clef and the F sharp of G major: "Lily", then "#");
-//   - six hues 60 degrees apart at one lightness and one strength (OKLCH 0.76, 0.13), so that no two read
-//     as the same colour: Shosa 25, Cantoria 85, Calamo 145, Dettato 205, Lily# 265, Sound Font 325.
+//   - eight hues 45 degrees apart, from 10, at one lightness and one strength (OKLCH 0.76, 0.13), so that
+//     no two read as the same colour and none falls on the muddy yellow-green: Shosa 10, Bamen 55,
+//     Cantoria 100, Calamo 145, Orecchiante 190, Suonatore 235, Lily# 280, Sound Font 325 — a tool beside
+//     the one it reads (Bamen films Shosa's dance, Suonatore plays Lily#'s score);
+//   - the family is the tools that go from a Lily# score to song, dance and film (owner 2026-11-29): a
+//     language of another kind (a family tree, ...) gets a look of its own, not a symbol and a hue here.
 //
 // It writes icon.svg and icon.png (256 px) into each repository beside this one. To run it:
 //   npm install --no-save opentype.js@1.3.4 @resvg/resvg-js@2.6.2      (anywhere; NODE_PATH may point at it)
@@ -66,12 +70,14 @@ const keyOfG = [['clefs.G', 0, -1], ['accidentals.sharp', edges('clefs.G')[1] + 
 const sforzando = [['s'], ['f', glyphs.s.advanceWidth / 250]];
 
 const icons = [
-  { name: 'Lily#', folder: 'LilySharp/editors/vscode', hue: 265, d: set(keyOfG, [104, 108]) },
-  { name: 'Sound Font', folder: 'LilySharp/editors/vscode-soundfont', hue: 325, d: set(sforzando, [78, 80]) },
+  { name: 'Shosa', folder: 'Shosa/editors/vscode', hue: 10, d: set([['scripts.turn']], [84, 92], 20) },        // a turn: a word of the language, and a movement (the standard cut: 14 is too heavy)
+  { name: 'Bamen', folder: 'Bamen/editors/vscode', hue: 55, d: set([['accordion.discant']], [92, 92]) },     // an accordion's discant: a stage light with its louvres, seen from the front
+  { name: 'Cantoria', folder: 'Cantoria/editors/vscode', hue: 100, d: set([['clefs.C']], [96, 96]) },
   { name: 'Calamo', folder: 'Calamo/extension', hue: 145, d: set([['scripts.ufermata']], [96, 96]) },      // a fermata: an eye, it reads the page
-  { name: 'Cantoria', folder: 'Cantoria/editors/vscode', hue: 85, d: set([['clefs.C']], [96, 96]) },
-  { name: 'Shosa', folder: 'Shosa/editors/vscode', hue: 25, d: set([['scripts.turn']], [84, 92], 20) },        // a turn: a word of the language, and a movement (the standard cut: 14 is too heavy)
-  { name: 'Dettato', folder: 'Dettato', hue: 205, d: set([['clefs.F']], [80, 86]) },                        // an F clef: an ear, it listens
+  { name: 'Orecchiante', folder: 'Orecchiante', hue: 190, d: set([['clefs.F']], [80, 86]) },                 // an F clef: an ear, it plays by ear
+  { name: 'Suonatore', folder: 'Suonatore', hue: 235, d: set([['scripts.segno']], [92, 92]) },              // the segno, the sign: the player reads the score's signs
+  { name: 'Lily#', folder: 'LilySharp/editors/vscode', hue: 280, d: set(keyOfG, [104, 108]) },
+  { name: 'Sound Font', folder: 'LilySharp/editors/vscode-soundfont', hue: 325, d: set(sforzando, [78, 80]) },
 ];
 
 const tile = id => `<defs><linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2d2d30"/><stop offset="100%" stop-color="#1e1e1e"/></linearGradient></defs>\n  <rect width="128" height="128" rx="16" fill="url(#${id})"/>`;
@@ -80,12 +86,12 @@ const svgOf = icon => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 
 const sheetAt = process.argv.indexOf('--sheet');
 if (sheetAt >= 0) {
   // Side by side on VS Code's dark and light grounds: large, and at the sizes of a list (28) and a tab (20).
-  const W = 1500, H = 170;
+  const W = 1900, H = 170;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Segoe UI, sans-serif"><rect width="${W / 2}" height="${H}" fill="#252526"/><rect x="${W / 2}" width="${W / 2}" height="${H}" fill="#f3f3f3"/>`;
   [0, W / 2].forEach((x0, side) => icons.forEach((icon, i) => {
     const body = `${tile(`g${side}_${i}`)}<path fill="${colour(icon.hue)}" d="${icon.d}"/>`, x = x0 + 16 + i * 90;
     svg += `<g transform="translate(${x},14) scale(0.64)">${body}</g><text x="${x}" y="114" fill="${side ? '#333' : '#ccc'}" font-size="11">${icon.name}</text><text x="${x}" y="128" fill="${side ? '#333' : '#ccc'}" font-size="11">${colour(icon.hue)}</text>`;
-    svg += `<g transform="translate(${x0 + 562 + i * 31},40) scale(${28 / 128})">${body}</g><g transform="translate(${x0 + 562 + i * 31},80) scale(${20 / 128})">${body}</g>`;
+    svg += `<g transform="translate(${x0 + 740 + i * 25},40) scale(${20 / 128})">${body}</g><g transform="translate(${x0 + 740 + i * 25},70) scale(${16 / 128})">${body}</g>`;
   }));
   fs.writeFileSync(process.argv[sheetAt + 1], new Resvg(svg + '</svg>', { font: { loadSystemFonts: true } }).render().asPng());
 } else {

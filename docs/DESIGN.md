@@ -1564,6 +1564,26 @@ Lily# のユーザーはまだいないので、既存の色と Lily# の記号�
 - Lily# の `soundFontExtension.test.ts` が色を固定していたので、新しい色に直した (8 件とも通る)。
 - **まだのこと**: どのリポジトリでもコミットしていない。公開済みの拡張、Lily# のサイト、Calamo の `out\` にある写しは古いアイコンのまま。
 
+#### 24.1.1 8 つに (ユーザーが決定、2026-11-29)
+
+Bamen と Suonatore (Lily# と DAW をつなぐ拡張。Lily# の `docs/daw-link-design.md`) が加わり、8 つを配色し直した (既存の色も変えてよい、全体の釣り合いを、とユーザー)。
+
+| アイコン | 記号 | 色 (色相) | 意味 |
+|---|---|---|---|
+| Shosa | `scripts.turn` | `#f78c9e` (10) | (25 から。まだ赤) |
+| Bamen | `accordion.discant` | `#f0995b` (55) | 羽板の付いた照明を正面から (ユーザーの見立て)。Shosa の隣 = Shosa の踊りを撮る |
+| Cantoria | `clefs.C` | `#c4b345` (100) | (85 から) |
+| Calamo | `scripts.ufermata` | `#79c77c` (145) | そのまま |
+| Orecchiante (元 Dettato) | `clefs.F` | `#0dcbc3` (190) | 耳 (205 から) |
+| Suonatore | `scripts.segno` | `#4ebdf7` (235) | 記号 = 楽譜を読んで弾く奏者。Lily# の隣 |
+| Lily# | `clefs.G` + `accidentals.sharp` | `#a2a8fe` (280) | (265 から) |
+| Lily# Sound Font | `s` `f` | `#db93de` (325) | そのまま |
+
+- **色相は 10 から 45° おき** (明るさと鮮やかさは同じ)。20 からでは Cantoria が黄緑 (110) で濁った。並びは読む相手の隣 (Bamen ← Shosa、Suonatore ← Lily#)。
+- **一族の範囲**: Lily# の楽譜から歌・踊り・映像へつながる道具だけ (ユーザー)。音楽と関係のない DSL (家系図など) は入れない — 作るたびに入れると記号と色が尽きる。それらは別に見た目を決める。
+- 退けた案: Bamen の長いフェルマータ (枠と被写体に見えるが Calamo に似すぎ)、ディスカントに点 (レジスター) を足す形 (ユーザーは点なしを選んだ)、全音符 (目 = Calamo と重なる)、コーダ (細い)。Suonatore の 4/4 の C (アプリのアイコンとして単純)。名前の経緯は Lily# の設計の §10。
+- Bamen と Suonatore には `THIRD-PARTY-NOTICES.md` (Emmentaler を OFL で)。Bamen の拡張の `package.json` に `icon`。
+
 
 ### 24.2 SixLabors.ImageSharp の警告 (2026-11-14)
 
