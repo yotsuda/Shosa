@@ -75,7 +75,7 @@ const icons = [
   { name: 'Cantoria', folder: 'Cantoria/editors/vscode', hue: 100, d: set([['clefs.C']], [96, 96]) },
   { name: 'Calamo', folder: 'Calamo/extension', hue: 145, d: set([['scripts.ufermata']], [96, 96]) },      // a fermata: an eye, it reads the page
   { name: 'Orecchiante', folder: 'Orecchiante', hue: 190, d: set([['clefs.F']], [80, 86]) },                 // an F clef: an ear, it plays by ear
-  { name: 'Suonatore', folder: 'Suonatore', hue: 235, d: set([['scripts.segno']], [92, 92]) },              // the segno, the sign: the player reads the score's signs
+  { name: 'Suonatore', folder: 'Suonatore/extension', hue: 235, d: set([['scripts.segno']], [92, 92]) },              // the segno, the sign: the player reads the score's signs
   { name: 'Lily#', folder: 'LilySharp/editors/vscode', hue: 280, d: set(keyOfG, [104, 108]) },
   { name: 'Sound Font', folder: 'LilySharp/editors/vscode-soundfont', hue: 325, d: set(sforzando, [78, 80]) },
 ];
