@@ -9,9 +9,9 @@ const { soundingStems, stemRows, untouched } = await import('data:text/javascrip
 
 const piano = { kind: 'part', name: 'piano', file: 'p.wav', at: 0 };
 const melody = { kind: 'voice', name: 'melody', file: 'v.wav', at: -0.3 };
-const recording = { kind: 'recording', name: 'ito.mp3', file: 'ito.mp3', at: 0 };
-const vocals = { kind: 'recordingPart', name: 'vocals', file: 'vocals.flac', at: 0 };
-const band = { kind: 'recordingPart', name: 'band', file: 'band.flac', at: 0 };
+const recording = { kind: 'audio', name: 'ito.mp3', file: 'ito.mp3', at: 0 };
+const vocals = { kind: 'audioPart', name: 'vocals', file: 'vocals.flac', at: 0 };
+const band = { kind: 'audioPart', name: 'band', file: 'band.flac', at: 0 };
 const names = list => list.map(s => s.stem.name + ' ' + s.gain);
 
 test('a row for each part and voice, and for each part of the recording instead of the recording', () => {
@@ -52,7 +52,7 @@ test('only the recording as recorded leaves the limiter out', () => {
 });
 
 test('the recording\'s parts in the owner\'s order: vocal guitar piano other bass drums, the unknown after', () => {
-  const part = name => ({ kind: 'recordingPart', name, file: name + '.flac', at: 0 });
+  const part = name => ({ kind: 'audioPart', name, file: name + '.flac', at: 0 });
   // As Orecchiante's file lists them for 糸 (Bank Band), and one it does not know.
   const stems = [piano, ...['drums', 'bass', 'other', 'strings', 'vocals', 'guitar', 'piano'].map(part), recording];
   assert.deepEqual(stemRows(stems).map(r => r.name), ['piano', 'vocals', 'guitar', 'piano', 'other', 'bass', 'drums', 'strings']);

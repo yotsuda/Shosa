@@ -6002,6 +6002,8 @@ dancer alice humanoid "girl.vrm" on lead at 0 1
 
 Lily# (`fbf205e01`) が拡張の exports に `stemsVersion: 1`、`renderStems(lys, { score, withoutRecording, signal, onProgress })`、`onDidChangeStems`、`writeAudio(mix, { format, path })` を出した。返ってくるのは `{ timeline: 'recording' | 'score', stems: [{ kind: 'part' | 'voice' | 'recording' | 'recordingPart', name, file, at }], notes }`。設計の全文は Lily# の `docs/stems-api-design.md`。
 
+**2026-12-04: Lily# は stemsVersion 2**（Lily# のオーナー決定で録音の語を `audio` にそろえた）: `withoutRecording` → `withoutAudio`、`timeline` と `kind` の `'recording'` → `'audio'`、`'recordingPart'` → `'audioPart'`。Shosa は 2 だけを読む（`editors/vscode/src/stems.ts`・`preview/stems.js`）。下の本文の古い語は当時のまま。Shosa 自身の `music.recording` と Mixer の行の表示 `recording` は Shosa の語なので変えていない。
+
 ### 98.1 使う場面と時間の軸
 
 - **使うのは、踊りが曲を曲のとおりに鳴らすときだけ**: `music` があり、踊りが自分の `form` (`order`) も `tempo` も書いていない。それ以外は前のまま (楽譜の音符を合成で)。
