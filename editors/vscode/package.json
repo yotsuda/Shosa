@@ -65,7 +65,7 @@
         "command": "shosa.newFile",
         "category": "Shosa",
         "title": "New Shosa File",
-        "shortTitle": "Shosa File (.shosa)",
+        "shortTitle": "Shosa File",
         "icon": "$(new-file)"
       },
       {
