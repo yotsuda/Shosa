@@ -935,11 +935,35 @@ public class MotionTests
         var room = Solve("    arms { fwd up then:2 }\n    torso { then:2 left.up:2 }");
         var body = Solve("    arms { fwd up up.body:2 }\n    torso { then:2 left.up:2 }");
 
-        Vec3 Arm(FuriClip clip) => (At(clip, 4, Rig.LHand) - At(clip, 4, Rig.LShoulder)).Normalized();
+        Vec3 Arm(FuriClip clip, int hand = Rig.LHand, int shoulder = Rig.LShoulder) => (At(clip, 4, hand) - At(clip, 4, shoulder)).Normalized();
         Vec3 Spine(FuriClip clip) => (At(clip, 4, Rig.Chest) - At(clip, 4, Rig.Pelvis)).Normalized();
 
-        Assert.True(Arm(room).Dot(Vec3.Up) > 0.999, "measured against the room, the arm stays vertical");
+        Assert.True(Arm(room, Rig.RHand, Rig.RShoulder).Dot(Vec3.Up) > 0.999, "measured against the room, the arm stays vertical");
         Assert.True(Arm(body).Dot(Spine(body)) > 0.999, "with @body it is in line with the spine");
+        // The head leans over the left arm, which stood up through it: that arm is turned forward, and only forward, to
+        // pass in front of the head (DESIGN.md 146).
+        var left = Arm(room);
+        Assert.True(Math.Abs(left.X) < 1e-3 && left.Z > 0.2, $"the left arm is turned forward past the head: {left}");
+    }
+
+    [Fact]
+    public void An_arm_in_across_overhead_passes_in_front_of_the_head_and_one_clear_of_it_is_not_moved()
+    {
+        // waveOverhead's arms (DESIGN.md 146): straight up and in across the middle the arm went up in the plane of the
+        // shoulders, through the head, and on a character swung behind the neck.
+        var clip = Solve("    leftArm { up.side(25):2 up.across(25):2 }");
+        // How near the line from the shoulder to the hand comes to the middle of the head.
+        double Apart(double beat)
+        {
+            Vec3 s = At(clip, beat, Rig.LShoulder), h = At(clip, beat, Rig.LHand), head = At(clip, beat, Rig.Head);
+            var v = h - s;
+            double along = Math.Clamp((head - s).Dot(v) / v.Dot(v), 0, 1);
+            return (head - s - v * along).Length;
+        }
+        Assert.True(Apart(2) >= 0.149, $"in across, the arm keeps clear of the head: {Apart(2):0.000} m");
+        Assert.True(At(clip, 2, Rig.LHand).Z > At(clip, 2, Rig.Head).Z + 0.15, "it passes in front of the head");
+        var aside = (At(clip, 0, Rig.LHand) - At(clip, 0, Rig.LShoulder)).Normalized();
+        Assert.True(Math.Abs(aside.Z) < 1e-3, $"out to its side it stays in the plane of the shoulders: {aside}");
     }
 
     [Fact]

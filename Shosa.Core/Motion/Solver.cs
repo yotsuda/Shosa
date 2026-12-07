@@ -1377,6 +1377,9 @@ internal sealed class FigureSolver
     private const double SwipeElbowSide = 0.12;
     /// <summary>Takeouts' round (DESIGN.md 118.49): the elbow's way, down and this much forward.</summary>
     private const double RoundElbowAhead = 0.6;
+    /// <summary>An arm's line from the shoulder keeps this far from the middle of the head (a head's half width and an
+    /// arm's: DESIGN.md 146), turned forward by at most HeadClearMost degrees.</summary>
+    private const double HeadClear = 0.15, HeadClearMost = 50;
     /// <summary>Takeouts' round: the elbow out from the shoulder at the round's start and its end (metres), and how much less
     /// far forward than the hand.</summary>
     private const double RoundElbowFrom = 0.04, RoundElbowTo = 0.14, RoundElbowBehind = 0.03;
@@ -4372,7 +4375,48 @@ internal sealed class FigureSolver
             // flesh the hand is not under the shoulder joint. (`down.bent` is still the short arm straight down, and `down.bent(0)` the straight arm.)
             if (d[1] < -0.9999 && seg.Bend is null && seg.Pole is null)
                 return seg.Body ? Hang(torsoLeft, torsoUp, torsoFwd) : Rest(Hang(c.Left, Vec3.Up, c.Fwd));
-            return Frame(seg, d) * Reach(seg, Rig.UpperArm, Rig.Forearm, 0.999);
+            return ClearOfHead(Frame(seg, d) * Reach(seg, Rig.UpperArm, Rig.Forearm, 0.999));
+        }
+
+        // An arm sent in a direction does not go through the head (DESIGN.md 146): straight up and in across the
+        // middle (`up.across(25)`, the waves overhead of `waveOverhead`), the arm went up in the plane of the shoulders,
+        // the upper arm 6 cm from the middle of the head, and on a character it swung behind the neck (the user). An
+        // arm whose line from the shoulder comes nearer the head's middle than HeadClear is turned forward about the
+        // shoulder, as little as clears it, as a person raises the arms a little in front to wave across overhead.
+        // The least turn that clears is found by halving, so it grows evenly as the arm comes in: an arm clear of the
+        // head is not moved at all. Places on the head (`head`, `forehead`, `chin`) are anchors, and not this.
+        private Vec3 ClearOfHead(Vec3 offset)
+        {
+            double length = offset.Length;
+            if (length < 1e-6)
+                return offset;
+            var toHead = head - shoulder;
+            double Apart(Vec3 v)
+            {
+                double along = Math.Clamp(toHead.Dot(v) / v.Dot(v), 0, 1);
+                return (toHead - v * along).Length;
+            }
+            if (Apart(offset) >= HeadClear)
+                return offset;
+            var arm = offset * (1 / length);
+            var ahead = torsoFwd - arm * torsoFwd.Dot(arm);
+            if (ahead.Length < 1e-6)
+                return offset;
+            ahead = ahead.Normalized();
+            Vec3 Turned(double a) => (arm * Math.Cos(a) + ahead * Math.Sin(a)) * length;
+            double most = HeadClearMost * Math.PI / 180;
+            if (Apart(Turned(most)) < HeadClear)
+                return Turned(most);
+            double lo = 0, hi = most;
+            for (int k = 0; k < 24; k++)
+            {
+                double mid = (lo + hi) / 2;
+                if (Apart(Turned(mid)) < HeadClear)
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+            return Turned(hi);
         }
 
         // The room's frame by default (a notator's "standard cross": down is the floor

@@ -5,6 +5,12 @@
 下のパスはリポジトリの根から。
 - ★ **開始時に `C:\MyProj\Bamen\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
 
+## 文法書の整理と、腕は頭を通らない (2026-12-08、DESIGN.md 145・146)
+
+- **文法書** (`GrammarDoc.cs`): 2198 行・17.0 万字 → 約 1550 行・11 万字。規則と診断コードは全部残し、重複・理由・経緯・見た目の説明を削った。見出しは全部残した。例 15 個は全部診断なし。書き手の試験 (サブエージェントが文法書だけで 3 本) は 3 本とも最初の `check` で診断なし。指摘のうち落としていた規則 3 つを戻した。残りの指摘は DESIGN.md 145 の最後。
+- **腕は頭を通らない** (ユーザー: flow の踊りの `riffClap` で、上で振る腕が首の後ろ側を通る): `Solver.cs` の `ArmOf.ClearOfHead`。方向で決まる腕の線が頭の中心から 15 cm 以内なら、肩を中心に前へ最小限だけ回す。`clapUp` は `up.across(18)` に合わせ直した。**ユーザーの目はまだ**: flow の踊りの 70 行目 `riffClap`、`samples\idol.shosa` の `clapUp`・`rainbowArc`、basics の `bigHeart`。**拡張は入れ直せていない**: `tools\deploy-extension.ps1` の `code --install-extension` が 2 回とも失敗 (パッケージはできている。`-NoPack` で入れるだけをやり直す)。
+- 試験 770 件。
+
 ## Claude Code 向けの MCP サーバー `shosa mcp` と登録の確認 (2026-12-07、DESIGN.md 144)
 
 Lily# のセッション経由のユーザーの依頼「MCP サーバーは確認を取ったうえで自動で入れる。Soro と動作を揃えて」。Shosa に MCP サーバーが無かったので、作るかをユーザーに聞き「作り、登録も揃える」になった。
