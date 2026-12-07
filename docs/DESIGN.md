@@ -8196,3 +8196,18 @@ line { arms { neighbor.hand:2 then:2 neighbor.hand.high:2 then:2 down:2 } }
 - 半分という線: 4 → 3 (0.75) のような少しの詰めは言わない。速さ (秒) で決めると、もともと速い型が縮めずに出たり、テンポで変わったりする。倍速は、書き手が気づかずにやる誤りの形そのもの。
 - 文法書の「A defined name … squeezed」、CHANGELOG。試験 `A_move_of_a_style_squeezed_to_half_its_length_is_told_and_one_of_the_files_own_is_not`。試験 762 件。
 
+
+## 144. Claude Code から Shosa の道具を使う: `shosa mcp` と、登録の確認 (2026-12-07)
+
+ユーザーの依頼 (Lily# のセッション経由): 「mcp サーバーはユーザーに確認を取ったうえで自動で入れるような動作にしたい。Soro で実装済みだから参考にして。動作を揃えて」。Shosa には MCP サーバーが無かったので、作るかをユーザーに確かめ、作ることになった。
+
+- **サーバー `shosa mcp`** (`Shosa.Core\Ai\McpServer.cs`、CLI は呼ぶだけ): Lily# の `lysc mcp` と同じ形 (標準入出力、1 行 1 メッセージの JSON-RPC 2.0、initialize・ping・tools/list・tools/call)。道具は Copilot 向けの 6 つから **`shosa_edit` を除いた 5 つ** (`shosa_grammar`・`shosa_guide`・`shosa_check`・`shosa_song`・`shosa_sheet`)。`shosa_edit` は Copilot がファイルを書くたびに確認を出すのを避けるための道具で、Claude Code などは自分の道具で書く。ファイルはディスクから読む (保存した中身)。説明文は package.json の `modelDescription` を写し、「編集は shosa_edit で」を「自分の道具で書く」に替えた。文法書の後ろの「このエディターでの書き方」も Claude Code 向けの版 (`# Working with these tools`、書き出しは `shosa` の絶対パスで)。`shosa_sheet` は画像を MCP の `image` で返し、同じ PNG を `%TEMP%\shosa-sheets` にも書く。
+- **登録 (拡張、`aiSetup.ts`・`aiSetupCore.ts`)**: Lily# の同名のファイルを写した。Soro・Lily#・Kakiwari と同じ動作:
+  - 拡張は `onStartupFinished` で VS Code と一緒に起きる。**言語サーバーは `.shosa` が開いているとき (開いたとき) だけ起こす**。道具やコマンド (`.lys` の Add a Dance…、チャットの `shosa_song`) が先に頼めば、vscode-languageclient 9 は頼みで自分から起きる。起きる前の client は State.Stopped なので、プレビューの「サーバーが止まった」は一度 Running になった後だけ言う。
+  - 5 秒後に 1 回だけ尋ねる: Production モードで、`claude --version` が通り、`claude mcp get shosa` が失敗したとき。Add / Not Now / Don't Ask Again。キーは `mcp.claudeCode.registered`・`mcp.claudeCode.asked` (共通)、Not Now と閉じたときはその版、Don't Ask Again は `never`。claude が無ければ何も記録しない。手で登録してあれば registered にする。
+  - Add: `shosa mcp` を一度起こし initialize に `"result"` が返るか (10 秒)。返らなければ登録せず stderr の頭を出す。返れば `claude mcp remove --scope user shosa` → `claude mcp add --scope user shosa -- <server\shosa.exe> mcp`。claude が無ければコマンドを見せて Copy the command。
+  - 登録済みなら、更新で拡張のフォルダー (`yotsuda.shosa-<版>`) が変わったとき黙って登録し直す (覚えたパス `mcp.claudeCode.shosa` が拡張のフォルダーの別の版のときだけ。自分で作ったビルドを登録してあれば触らない)。Lily# と同じ。Soro のように決まった場所へ写すことはしない。
+  - コマンド: Shosa: Add the MCP Server to Claude Code / Shosa: Remove the MCP Server from Claude Code (Remove は asked を never に)。
+- 試験: C# `McpServerTests` 7 件 (769 件)、拡張 `aiSetupCore.test.mjs` 7 件 (45 件)。実際の VS Code の試験 (`tools\test-extension-host.ps1 -Repository`) も全部通った (前は 31 秒で報告なしだった件は、今回は動いた)。本物の `shosa.exe mcp` に標準入力から initialize と `shosa_check` を送って答えを見た。**質問の通知とその後の登録は、ユーザーの実機でまだ誰も見ていない** (開発の deploy は版が 0.3.0 のままなので、Not Now を選ぶと次の版まで聞かれない)。
+- サーバーの版 (`serverInfo.version`) は Shosa.Core のアセンブリの版で、いまは 1.0.0 (拡張の版ではない)。
+

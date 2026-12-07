@@ -8,6 +8,7 @@ import { applyClipPatch } from './preview/patch.js';
 import { ClipMusic, createStems } from './stems';
 import { registerTools } from './tools';
 import { registerAddDance } from './addDance';
+import { registerAiSetup } from './aiSetup';
 
 // The extension is thin on purpose. The language server knows the language; the preview
 // knows how to draw. This file starts the one, opens the other, and carries four kinds of
@@ -105,6 +106,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   } else {
     context.environmentVariableCollection.clear();
   }
+
+  // Claude Code: whether to add the MCP server, asked once five seconds after VS Code starts, and the commands to
+  // add and remove it (aiSetup.ts, DESIGN.md 144). The extension starts with VS Code (onStartupFinished) for this;
+  // the language server still starts only for a .shosa, or when a tool or command needs it (below).
+  let setupOutput: vscode.OutputChannel | undefined;
+  registerAiSetup(context, () => client?.outputChannel ?? (setupOutput ??= vscode.window.createOutputChannel('Shosa')));
 
   const server = findServer(context);
   if (!server) {
@@ -247,14 +254,38 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   });
   // A server that has stopped (VS Code gives up after it crashes five times, as when the extension's files are
   // replaced under it) sends nothing more: the preview says so, rather than go on showing the last file's clip.
-  const serverStopped = () => client?.state === State.Stopped;
+  // (A client not started yet is Stopped too: it has not stopped.)
+  let ran = false;
+  const serverStopped = () => ran && client?.state === State.Stopped;
   client.onDidChangeState(event => {
+    if (event.newState === State.Running) {
+      ran = true;
+    }
     if (event.newState === State.Stopped && panel && panelUri) {
       waiting(panelUri);
     }
   });
-  await client.start();
+  // Started when a .shosa is open (now, or when one is opened). A tool or command that asks the server before
+  // that (Add a Dance… on a .lys, a chat's shosa_song) starts it with its request: the client starts itself.
+  let starting: Promise<void> | undefined;
+  const start = () => {
+    starting ??= client!.start().catch(error => {
+      void vscode.window.showErrorMessage(`Shosa: the language server did not start: ${String(error)}`);
+    });
+    return starting;
+  };
   context.subscriptions.push({ dispose: () => void client?.stop() });
+  if (vscode.workspace.textDocuments.some(d => d.languageId === 'shosa')) {
+    await start();
+  } else {
+    const opened = vscode.workspace.onDidOpenTextDocument(document => {
+      if (document.languageId === 'shosa') {
+        opened.dispose();
+        void start();
+      }
+    });
+    context.subscriptions.push(opened);
+  }
 
   /** The preview of a file the server has sent no clip for (yet): nothing of another file's is left on it. */
   const waiting = (uri: string) => {

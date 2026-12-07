@@ -5,6 +5,15 @@
 下のパスはリポジトリの根から。
 - ★ **開始時に `C:\MyProj\Bamen\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
 
+## Claude Code 向けの MCP サーバー `shosa mcp` と登録の確認 (2026-12-07、DESIGN.md 144)
+
+Lily# のセッション経由のユーザーの依頼「MCP サーバーは確認を取ったうえで自動で入れる。Soro と動作を揃えて」。Shosa に MCP サーバーが無かったので、作るかをユーザーに聞き「作り、登録も揃える」になった。
+
+- `shosa mcp` (`Shosa.Core\Ai\McpServer.cs`): 道具 5 つ (Copilot 向けの 6 つから `shosa_edit` を除く)。拡張 `aiSetup.ts`・`aiSetupCore.ts` は Lily# の写し: `onStartupFinished`、5 秒後に 1 回だけ Add / Not Now / Don't Ask Again、起動を確かめてから `claude mcp add --scope user shosa -- <server\shosa.exe> mcp`、更新で登録し直す、Add・Remove のコマンド。**言語サーバーは `.shosa` が開いたとき (か、道具の頼み) だけ起こすように変えた** (`extension.ts` の `start`)。
+- 試験 C# 769 件、拡張 45 件、`tools\test-extension-host.ps1 -Repository` も全部 ok (前に動かなかった件は今回は動いた)。拡張は入れ直した。
+- **ユーザーの目はまだ**: Reload Window の 5 秒後に質問が出るか、Add で登録され Claude Code の `/mcp` に shosa が出るか。開発の deploy は版が 0.3.0 のままなので、Not Now を選ぶと次の版まで聞かれない (コマンドの Add で登録できる)。
+- Lily# のセッションに結果を一言返す約束 (依頼の最後)。
+
 ## 書き手の試験 (新しい 4 つの語) と、腕の道が 1 コマで入れ替わる誤り (2026-11-28 の 5 つ目のセッション、DESIGN.md 136)
 
 見本 4 つの感想を待つ間に、候補の 1 つ目をした (試験 C# 759 件、拡張 38 件)。

@@ -33,7 +33,9 @@
     "Programming Languages"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "languages": [
       {
@@ -102,6 +104,16 @@
         "command": "shosa.addDance",
         "category": "Shosa",
         "title": "Add a Dance…"
+      },
+      {
+        "command": "shosa.addMcpServer",
+        "category": "Shosa",
+        "title": "Add the MCP Server to Claude Code"
+      },
+      {
+        "command": "shosa.removeMcpServer",
+        "category": "Shosa",
+        "title": "Remove the MCP Server from Claude Code"
       }
     ],
     "menus": {

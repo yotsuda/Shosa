@@ -35,6 +35,8 @@ const string Usage = """
       shosa grammar [-o MD]        the language in one file, for an AI that will write it
       shosa guide   [-o MD]        how to choreograph a whole dance, and Shosa's vocabulary of poses
                                    and moves (using "shosa:jazz"), for an AI that will write one
+      shosa mcp                    the grammar, the guide, check, song and sheet as tools of an AI app
+                                   (Claude Code …): an MCP server on standard input and output
 
     One `score` of the file is one file written. Every command writes every score: the
     unnamed one to the input's name (walk.png), `score Idle` to walk-Idle.png. --score NAME
@@ -52,6 +54,17 @@ if (args.Length >= 1 && args[0] is "grammar" or "guide")
     else
         Console.Write(grammar);
     return 0;
+}
+
+// Shosa's tools for an AI app outside VS Code (Claude Code …), as an MCP server on stdio. DESIGN.md 144.
+if (args.Length >= 1 && args[0] == "mcp")
+{
+    if (args.Skip(1).Any(a => a is "-h" or "--help"))
+    {
+        Console.WriteLine(Shosa.Core.Ai.McpServer.Help);
+        return 0;
+    }
+    return Shosa.Core.Ai.McpServer.Run(Console.OpenStandardInput(), Console.OpenStandardOutput());
 }
 
 if (args.Length < 2 || args[0] is "-h" or "--help")

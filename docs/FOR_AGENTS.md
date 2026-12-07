@@ -43,6 +43,12 @@ written to, its sections and its words on their beats)
 and `shosa_sheet` (the sheet as an image). The rest of this file is for an agent that
 works through the command line.
 
+**An AI app that speaks MCP (Claude Code, Codex, Gemini CLI, the desktop chats)** can have the
+same tools but `shosa_edit` from `shosa mcp`, a server on standard input and output; the app
+writes the `.shosa` with its own tools. The VS Code extension offers to add it to Claude Code
+(asked once; **Shosa: Add the MCP Server to Claude Code** by hand). Elsewhere:
+`claude mcp add --scope user shosa -- <path of shosa> mcp`.
+
 ## For the project's agent instructions
 
 Put this in the project's `CLAUDE.md` / `AGENTS.md`, with the paths as they are there:
