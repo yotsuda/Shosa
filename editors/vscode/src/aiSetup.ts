@@ -4,6 +4,7 @@
 // off by a command.
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { execFile, spawn } from 'child_process';
@@ -14,8 +15,94 @@ import {
 
 /** The `shosa` the package carries (tools\pack-extension.ps1 puts it in `server`); none when run from the repository. */
 function program(context: vscode.ExtensionContext): string | undefined {
-  const file = path.join(context.extensionPath, 'server', process.platform === 'win32' ? 'shosa.exe' : 'shosa');
+  const file = path.join(place(context).source, place(context).exeName);
   return fs.existsSync(file) ? file : undefined;
+}
+
+// The server runs from a place of its own that outlives the extension's updates, as Soro's does
+// (%LOCALAPPDATA%\Shosa\mcp): registered from the extension's folder, a Claude Code running it held that folder,
+// and the extension could not be installed again (EPERM on renaming yotsuda.shosa-0.3.0, 2026-12-08, DESIGN.md
+// 144). Claude Code is pointed at the place once; an update copies the new server there.
+function place(context: vscode.ExtensionContext): { source: string; target: string; exe: string; exeName: string } {
+  const exeName = process.platform === 'win32' ? 'shosa.exe' : 'shosa';
+  const home = process.env.LOCALAPPDATA ?? path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Application Support' : '.local/share');
+  const target = path.join(home, 'Shosa', 'mcp');
+  return { source: path.join(context.extensionPath, 'server'), target, exe: path.join(target, exeName), exeName };
+}
+
+/**
+ * Makes a folder hold what another holds: its files copied over; a file in use there (a Claude Code running the
+ * server) is renamed `*.old-<stamp>` first, which Windows allows where it does not allow writing over it, and old
+ * ones nothing holds any more are deleted. What the other does not hold is taken away: the place is the server's alone.
+ */
+function copyAside(from: string, to: string, stamp: string): void {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(to, { withFileTypes: true })) {
+    if (entry.isFile() && /\.old-\d+$/.test(entry.name)) {
+      try {
+        fs.unlinkSync(path.join(to, entry.name));
+      } catch {
+        // still held: next time
+      }
+    }
+  }
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const target = path.join(to, entry.name);
+    if (entry.isDirectory()) {
+      copyAside(source, target, stamp);
+      continue;
+    }
+    try {
+      fs.copyFileSync(source, target);
+    } catch {
+      fs.renameSync(target, `${target}.old-${stamp}`);
+      fs.copyFileSync(source, target);
+    }
+  }
+  for (const name of left(from, to)) {
+    const gone = path.join(to, name);
+    try {
+      fs.rmSync(gone, { recursive: true, force: true });
+    } catch {
+      try {
+        fs.renameSync(gone, `${gone}.old-${stamp}`);
+      } catch {
+        // held, and not to be renamed: next time
+      }
+    }
+  }
+}
+
+/** What a folder holds that the one it is copied from does not (but what was renamed aside): to be taken away. */
+function left(from: string, to: string): string[] {
+  if (!fs.existsSync(to)) {
+    return [];
+  }
+  const kept = new Set(fs.readdirSync(from));
+  return fs.readdirSync(to).filter(name => !kept.has(name) && !/\.old-\d+$/.test(name));
+}
+
+const stamp = (): string => new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+
+/** Puts the server in its place: copied when none is there, the extension's is newer, or the place holds more. */
+function deploy(context: vscode.ExtensionContext, always = false): string | undefined {
+  const { source, target, exe, exeName } = place(context);
+  const inside = path.join(source, exeName);
+  if (!fs.existsSync(inside)) {
+    return fs.existsSync(exe) ? exe : undefined;
+  }
+  if (always || !fs.existsSync(exe) || fs.statSync(inside).mtimeMs > fs.statSync(exe).mtimeMs + 1000 || left(source, target).length > 0) {
+    copyAside(source, target, stamp());
+    if (process.platform !== 'win32') {
+      try {
+        fs.chmodSync(exe, 0o755);
+      } catch {
+        // left to show itself when the server is started
+      }
+    }
+  }
+  return fs.existsSync(exe) ? exe : undefined;
 }
 
 export function registerAiSetup(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): void {
@@ -27,11 +114,20 @@ export function registerAiSetup(context: vscode.ExtensionContext, output: () => 
   context.subscriptions.push({ dispose: () => clearTimeout(timer) });
 }
 
-/** "Add the MCP Server to Claude Code": the extension's `shosa` registered with Claude Code for the user. */
+/** "Add the MCP Server to Claude Code": the server put in its place, and registered with Claude Code for the user. */
 async function add(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): Promise<void> {
-  const shosa = program(context);
-  if (!shosa) {
+  if (!program(context)) {
     void vscode.window.showErrorMessage('Shosa: this build has no shosa program, which runs the MCP server (build the package with tools\\pack-extension.ps1).');
+    return;
+  }
+  let shosa: string | undefined;
+  try {
+    shosa = deploy(context, true);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Shosa: could not put the MCP server in ${place(context).target}: ${String(error)}`);
+    return;
+  }
+  if (!shosa) {
     return;
   }
   const folder = path.dirname(shosa);
@@ -63,9 +159,14 @@ async function add(context: vscode.ExtensionContext, output: () => vscode.Output
     `Shosa: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it. Start one that is already open again.`);
 }
 
-/** "Remove the MCP Server from Claude Code": taken off Claude Code's list; not asked about again. Its files are the extension's own and stay. */
+/** "Remove the MCP Server from Claude Code": taken off Claude Code's list, and its place deleted; not asked about again. */
 async function remove(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): Promise<void> {
   const said = await run(claudeMcpArgs('').remove);
+  try {
+    fs.rmSync(place(context).target, { recursive: true, force: true });
+  } catch {
+    // a file a running Claude Code still holds stays: the rest goes, and it goes with the next removal
+  }
   await context.globalState.update(REGISTERED, false);
   await context.globalState.update(REGISTERED_PROGRAM, undefined);
   await context.globalState.update(ASKED, 'never');
@@ -95,8 +196,7 @@ async function offer(context: vscode.ExtensionContext, output: () => vscode.Outp
   if (context.extensionMode !== vscode.ExtensionMode.Production) {
     return;
   }
-  const shosa = program(context);
-  if (!shosa) {
+  if (!program(context)) {
     return;
   }
   const registered = context.globalState.get<boolean>(REGISTERED) === true;
@@ -124,7 +224,7 @@ async function offer(context: vscode.ExtensionContext, output: () => vscode.Outp
     await context.globalState.update(REGISTERED_PROGRAM, undefined);
   }
   if (next.keepCurrent) {
-    await keepCurrent(context, output, shosa);
+    await keepCurrent(context, output);
   }
   if (!next.ask) {
     return;
@@ -140,10 +240,21 @@ async function offer(context: vscode.ExtensionContext, output: () => vscode.Outp
   }
 }
 
-/** Registered with another version's `shosa` of this extension: registered again with this one. */
-async function keepCurrent(context: vscode.ExtensionContext, output: () => vscode.OutputChannel, shosa: string): Promise<void> {
+/**
+ * Once added: the server in its place brought up to this version's (without a word: Claude Code points at the
+ * place), and registered again at the place where it was registered from a folder of this extension (as before
+ * DESIGN.md 144's place). One registered from anywhere else — a build of one's own — is left as it is.
+ */
+async function keepCurrent(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): Promise<void> {
+  let shosa: string | undefined;
+  try {
+    shosa = deploy(context);
+  } catch (error) {
+    output().appendLine(`Shosa's MCP server could not be brought up to date in ${place(context).target}: ${String(error)}`);
+    return;
+  }
   const before = context.globalState.get<string>(REGISTERED_PROGRAM);
-  if (!needsRegisteringAgain(before, shosa, path.dirname(context.extensionPath), `${context.extension.id}-`)) {
+  if (!shosa || !needsRegisteringAgain(before, shosa, path.dirname(context.extensionPath), `${context.extension.id}-`)) {
     return;
   }
   const failure = await register(shosa);

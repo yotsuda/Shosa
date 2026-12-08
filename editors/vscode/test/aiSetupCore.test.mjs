@@ -71,6 +71,22 @@ test('after adding, a Claude Code already open is told to start again: it does n
   assert.ok(!src.includes('then Reconnect'));
 });
 
+test('the server runs from a place of its own, so a Claude Code running it never holds the extension\'s folder', () => {
+  // (2026-12-08: two `shosa.exe mcp` from the extension's folder made `code --install-extension` fail with EPERM.)
+  const src = readFileSync(new URL('../src/aiSetup.ts', import.meta.url), 'utf8');
+  assert.match(src, /path\.join\(home, 'Shosa', 'mcp'\)/);
+  const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));
+  assert.ok(add.indexOf('deploy(context, true)') >= 0 && add.indexOf('deploy(context, true)') < add.indexOf('await starts(shosa)'),
+    'put in its place, then started, then registered');
+  const remove = src.slice(src.indexOf('async function remove('), src.indexOf('async function offer('));
+  assert.match(remove, /fs\.rmSync\(place\(context\)\.target/);
+  // Registered from the extension's folder before: registered again at the place; at the place already: left.
+  const dir = 'C:\\Users\\me\\.vscode\\extensions';
+  const placed = 'C:\\Users\\me\\AppData\\Local\\Shosa\\mcp\\shosa.exe';
+  assert.equal(core.needsRegisteringAgain(`${dir}\\yotsuda.shosa-0.3.0\\server\\shosa.exe`, placed, dir, 'yotsuda.shosa-'), true);
+  assert.equal(core.needsRegisteringAgain(placed, placed, dir, 'yotsuda.shosa-'), false);
+});
+
 test('claude mcp get: the program it runs', () => {
   assert.equal(core.registeredCommand(`shosa:\n  Scope: User config\n  Type: stdio\n  Command: ${exe}\n  Args: mcp\n`), exe);
   assert.equal(core.registeredCommand('No MCP server found'), undefined);

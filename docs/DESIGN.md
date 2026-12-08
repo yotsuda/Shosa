@@ -8236,3 +8236,6 @@ line { arms { neighbor.hand:2 then:2 neighbor.hand.high:2 then:2 down:2 } }
 
 - **144 の追記 (2026-12-08、Lily# のセッション経由のユーザーの決定)**: 「登録済み」の記録を、起動のたびに Claude Code の一覧と照らし合わせる。Lily# で、記録が registered のままユーザーがターミナルで `claude mcp remove` を打つと二度と尋ねなかったため (Shosa も同じ作りだった)。`aiSetupCore.ts` の `needsLookup` (登録済みなら毎回、そうでなければ尋ねてよいときだけ claude を見る) と `afterLookup` (一覧にあれば覚えて keepCurrent、記録はあるのに一覧に無ければ `REGISTERED` を false・`mcp.claudeCode.shosa` を undefined にして、未回答の人と同じく一度だけ尋ねる。`ASKED` が `never` か今の版なら尋ねない)。`claude --version` が失敗したら何も覚えず何も忘れない。拡張の Remove は `never` なので尋ねない。拡張の試験 48 件。
 
+
+- **144 の追記 2 (2026-12-08、ユーザー「VS Code を閉じたのにビルド・デプロイが失敗する」)**: `code --install-extension` が `EPERM: rename yotsuda.shosa-0.3.0 -> ….vsctmp` で失敗していた。掴んでいたのは VS Code ではなく、Claude Code のセッションが立ち上げた **`shosa.exe mcp` 2 つ** (拡張のフォルダーの exe を登録していたため)。登録した exe を Claude Code が動かしている間、拡張は更新できない。Soro が exe を決まった場所へ写すのはこのためだった。**Soro と同じ形にした**: 拡張の `server` フォルダーを `%LOCALAPPDATA%\Shosa\mcp` へ写し (使用中のファイルは `*.old-<日時>` へ名前を変えてから写す、前の `.old` は次に消す、写し元にないものは消す)、そこを登録する。Add は写す → 起動を確かめる → 登録。起動のたびの `keepCurrent` は写し元が新しければ写し直し、登録が拡張のフォルダーを指していれば (この直しの前の登録) 新しい場所へ登録し直す。Remove はその場所を消す。その場で 2 つのプロセスを止めて入れ直した (ユーザーの了承、止めても Claude Code は止まらず Shosa の道具だけが切れる、`/mcp` で Reconnect)。Lily# の `lysc mcp` も拡張のフォルダーを登録する同じ作りなので知らせた。拡張の試験 50 件。
+
