@@ -1380,6 +1380,12 @@ internal sealed class FigureSolver
     /// <summary>An arm's line from the shoulder keeps this far from the middle of the head (a head's half width and an
     /// arm's: DESIGN.md 146), turned forward by at most HeadClearMost degrees.</summary>
     private const double HeadClear = 0.15, HeadClearMost = 50;
+    /// <summary>An arm raised overhead points its elbow out and this many degrees back, so the palm faces forward and a
+    /// little out (DESIGN.md 147).</summary>
+    private const double RaisedElbowBack = 45;
+    /// <summary>How far above level an arm is raised before its elbow points wholly as RaisedElbowBack says (degrees):
+    /// from level up to it the elbow goes over evenly, over as much of the arm's way as it can (DESIGN.md 147).</summary>
+    private const double RaisedFully = 70;
     /// <summary>Takeouts' round: the elbow out from the shoulder at the round's start and its end (metres), and how much less
     /// far forward than the hand.</summary>
     private const double RoundElbowFrom = 0.04, RoundElbowTo = 0.14, RoundElbowBehind = 0.03;
@@ -4441,13 +4447,41 @@ internal sealed class FigureSolver
                 }
                 var kept = StayHand(seg) - (shoulder + lifted);
                 var sent = before.LastOrDefault(s => s.Kind is not (SegKinds.Hold or SegKinds.Stay));
-                return (kept, Across(sent?.Pole is { } p ? Frame(sent, p) : pole, kept.Normalized()));
+                return (kept, Across(sent?.Pole is { } p ? Frame(sent, p) : Raised(kept), kept.Normalized()));
             }
             var offset = Offset(seg);
             // A hand at the forehead holds its elbow out to the side (a salute), unless told otherwise.
             var sentTo = seg?.Pole is { } towards ? Frame(seg, towards)
-                : seg is { Kind: SegKinds.Anchor, Anchor: "forehead" } ? torsoLeft * side : pole;
+                : seg is { Kind: SegKinds.Anchor, Anchor: "forehead" } ? torsoLeft * side
+                : Raised(offset);
             return (offset, Across(sentTo, offset.Normalized()));
+        }
+
+        // Where an elbow points by itself on an arm raised above the shoulder (DESIGN.md 147): out and back, in the room.
+        // The pole of a hanging arm (down, back and a little out), carried square to an arm overhead, left the palm facing
+        // out, and on an arm overhead and in across the middle (turned forward past the head, 146) facing back and out, a
+        // turn of the upper arm no shoulder makes (the user). A person turns the upper arm out as the arm rises, so that
+        // overhead the palm faces forward and out. From level up to RaisedFully degrees above it the pole goes over evenly.
+        // It is the pole of the words (each word's elbow) and of the way between two (AroundTheElbow measures from it):
+        // the hanging arm's, mostly down, lies along an arm overhead, and the way measured from it turned over there.
+        private Vec3 Raised(Vec3 offset)
+        {
+            if (offset.Length < 1e-6)
+                return pole;
+            double above = offset.Normalized().Y;
+            double share = Smooth(Math.Clamp(above / Math.Sin(RaisedFully * Math.PI / 180), 0, 1));
+            if (share <= 0)
+                return pole;
+            double back = RaisedElbowBack * Math.PI / 180;
+            var raised = c.Left * (side * Math.Cos(back)) - c.Fwd * Math.Sin(back);
+            // Not for an arm that reaches across the body, forward and up (hello.shosa's `desuwa`): out and back is nearly
+            // along it there, the part of it square to the arm was a few centimetres, and the elbow leapt 26 cm in a
+            // frame. From that far round toward it the hanging arm's pole takes over again; an arm overhead and in
+            // across the middle (waveOverhead's) is well short of it.
+            share *= Smooth(Math.Clamp((0.9 + raised.Dot(offset.Normalized())) / 0.25, 0, 1));
+            if (share <= 0)
+                return pole;
+            return Vec3.Slerp(pole.Normalized(), raised, share);
         }
 
         public (Vec3 Offset, Vec3 Bend) Blend((Vec3 Offset, Vec3 Bend) a, (Vec3 Offset, Vec3 Bend) b, double e)
@@ -4467,7 +4501,7 @@ internal sealed class FigureSolver
             var axis = offset.Normalized();
             Vec3? from = Carry(a.Bend, a.Offset.Normalized(), axis), to = Carry(b.Bend, b.Offset.Normalized(), axis);
             double eb = toBrow ? Math.Min(1, 3 * e) : fromBrow ? Math.Max(0, 3 * e - 2) : e;
-            var between = from is null || to is null ? from ?? to ?? pole : AroundTheElbow(from.Value, to.Value, eb, axis);
+            var between = from is null || to is null ? from ?? to ?? Raised(axis) : AroundTheElbow(from.Value, to.Value, eb, axis);
             return (offset, Across(between, axis));
         }
 
@@ -4497,7 +4531,7 @@ internal sealed class FigureSolver
         // goes round that side, and never through its opposite.
         private Vec3 AroundTheElbow(Vec3 a, Vec3 b, double e, Vec3 axis)
         {
-            var natural = Across(pole, axis);
+            var natural = Across(Raised(axis), axis);
             if (natural.Length < 1e-6 || a.Length < 1e-6 || b.Length < 1e-6)
                 return Vec3.Slerp(a, b, e);
             a = a.Normalized();

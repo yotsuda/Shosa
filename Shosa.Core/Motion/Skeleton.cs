@@ -28,6 +28,8 @@ public static class Skeleton
     private const double HandLength = 0.08, NoseOut = 0.12, CollarHalf = 0.03;
     /// <summary>How far round a palm is turned the thumb's way in (pronated) to face where its row sends it, radians: further is nearer the other way round.</summary>
     private const double PalmTurnsIn = 120 * Math.PI / 180;
+    /// <summary>How much of the way across the body (metres) the way from one hand to the other has in it (DESIGN.md 147).</summary>
+    private const double HandsAcross = 0.06;
 
     public const int Hips = 0, Spine = 1, Chest = 2, Neck = 3, Head = 4,
         LShoulder = 5, LUpperArm = 6, LLowerArm = 7, LHand = 8, RShoulder = 9, RUpperArm = 10, RLowerArm = 11, RHand = 12,
@@ -257,7 +259,12 @@ public static class Skeleton
         // 25 cm apart to 10 cm the hands turn until they lie side by side, palm to palm (DESIGN.md 95).
         var between = joints[Rig.RHand] - joints[Rig.LHand];
         double apart = between.Length;
-        double near = apart >= 0.25 || apart < 1e-6 ? 0 : apart <= 0.10 ? 1 : Smooth((0.25 - apart) / 0.15);
+        double near = apart >= 0.25 ? 0 : apart <= 0.10 ? 1 : Smooth((0.25 - apart) / 0.15);
+        // The way to the other hand, with a little of the way across the body in it: two hands that come down to a
+        // clap pass within millimetres of each other (dance.shosa's chorus: 3 mm), and the way between them alone
+        // turned from one frame to the next, the palms with it, 30 to 40 degrees a frame (DESIGN.md 147). The other
+        // hand is across the body, so that way says it where the hands are on each other; 25 cm apart it hardly counts.
+        var otherWay = between - left * HandsAcross;
 
         for (int side = 1; side >= -1; side -= 2)
         {
@@ -270,7 +277,7 @@ public static class Skeleton
             if (near > 0)
             {
                 // Toward the other hand; the hand's way is the forearm's with that taken out.
-                var toOther = between * (side / apart);
+                var toOther = otherWay * (side / otherWay.Length);
                 var forearm = (joints[shoulder + 2] - joints[shoulder + 1]).Normalized();
                 var level = forearm - toOther * forearm.Dot(toOther);
                 if (level.Length > 1e-6)

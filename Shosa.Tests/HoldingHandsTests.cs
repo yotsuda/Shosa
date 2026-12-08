@@ -224,6 +224,20 @@ public class HoldingHandsTests
     }
 
     [Fact]
+    public void An_arm_raised_overhead_has_its_palm_forward_and_out_out_to_its_side_and_in_across_alike()
+    {
+        // DESIGN.md 147: carried up from the hanging arm's elbow, the palm faced out overhead, and back and out with the arm
+        // in across the middle (waveOverhead), a turn of the upper arm no shoulder makes (the user).
+        var c = ShosaCompilation.Compile(Samples.Solo("    leftArm { up.side(25):2 up.across(25):2 }"));
+        foreach (double beat in new[] { 0.0, 1, 2 })
+        {
+            var palm = Palm(c, "solo", beat, 1);
+            // (A dancer's left is +x: out for the left hand; z is forward.)
+            Assert.True(palm.Z > 0.5 && palm.X > 0.4, $"at beat {beat} the palm {palm}");
+        }
+    }
+
+    [Fact]
     public void Lifted_hands_face_the_neighbour_palm_to_palm_by_themselves()
     {
         // No `hands` row: the hand that is in a neighbour's turns to that neighbour (DESIGN.md 135).
@@ -240,7 +254,8 @@ public class HoldingHandsTests
 
         // The row's own palm wins.
         var said = ShosaCompilation.Compile(Line("arms { down:2 neighbor.hand.high:2 then:4 } hands { open.palm(fwd):4 then:4 }"));
-        Assert.True(Palm(said, "bob", 3, 1).Z > 0.9, $"said {Palm(said, "bob", 3, 1)}");
+        // (Forward, not turned to the neighbour: as far forward as a palm square to the raised forearm goes, DESIGN.md 147.)
+        Assert.True(Palm(said, "bob", 3, 1).Z > 0.85 && Math.Abs(Palm(said, "bob", 3, 1).X) < 0.1, $"said {Palm(said, "bob", 3, 1)}");
 
         // Hands held beside the hips are not turned out: the palm stays as the arm has it, at every moment.
         var low = ShosaCompilation.Compile(Line("arms { down:2 neighbor.hand:2 then:4 }"));
