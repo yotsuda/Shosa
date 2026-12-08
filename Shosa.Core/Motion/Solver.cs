@@ -1382,7 +1382,10 @@ internal sealed class FigureSolver
     private const double HeadClear = 0.15, HeadClearMost = 50;
     /// <summary>An arm raised overhead points its elbow out and this many degrees back, so the palm faces forward and a
     /// little out (DESIGN.md 147).</summary>
-    private const double RaisedElbowBack = 45;
+    private const double RaisedElbowBack = 20;
+    /// <summary>An arm raised to take another dancer's hand points its elbow further back (degrees), so its palm faces out
+    /// toward the hand it takes, and the turn to it (Skeleton's Meet) goes all the way (DESIGN.md 148).</summary>
+    private const double ReachingElbowBack = 60;
     /// <summary>How far above level an arm is raised before its elbow points wholly as RaisedElbowBack says (degrees):
     /// from level up to it the elbow goes over evenly, over as much of the arm's way as it can (DESIGN.md 147).</summary>
     private const double RaisedFully = 70;
@@ -4453,7 +4456,7 @@ internal sealed class FigureSolver
             // A hand at the forehead holds its elbow out to the side (a salute), unless told otherwise.
             var sentTo = seg?.Pole is { } towards ? Frame(seg, towards)
                 : seg is { Kind: SegKinds.Anchor, Anchor: "forehead" } ? torsoLeft * side
-                : Raised(offset);
+                : Raised(offset, seg?.Kind == SegKinds.Reach ? ReachingElbowBack : RaisedElbowBack);
             return (offset, Across(sentTo, offset.Normalized()));
         }
 
@@ -4464,15 +4467,16 @@ internal sealed class FigureSolver
         // overhead the palm faces forward and out. From level up to RaisedFully degrees above it the pole goes over evenly.
         // It is the pole of the words (each word's elbow) and of the way between two (AroundTheElbow measures from it):
         // the hanging arm's, mostly down, lies along an arm overhead, and the way measured from it turned over there.
-        private Vec3 Raised(Vec3 offset)
+        private Vec3 Raised(Vec3 offset, double backDegrees = RaisedElbowBack)
         {
             if (offset.Length < 1e-6)
                 return pole;
             double above = offset.Normalized().Y;
-            double share = Smooth(Math.Clamp(above / Math.Sin(RaisedFully * Math.PI / 180), 0, 1));
+            // (Raised in the room, on a body standing up: a body tipped off its feet, on the floor, has its arms' poles as they were.)
+            double share = Smooth(Math.Clamp(above / Math.Sin(RaisedFully * Math.PI / 180), 0, 1)) * (1 - tipped);
             if (share <= 0)
                 return pole;
-            double back = RaisedElbowBack * Math.PI / 180;
+            double back = backDegrees * Math.PI / 180;
             var raised = c.Left * (side * Math.Cos(back)) - c.Fwd * Math.Sin(back);
             // Not for an arm that reaches across the body, forward and up (hello.shosa's `desuwa`): out and back is nearly
             // along it there, the part of it square to the arm was a few centimetres, and the elbow leapt 26 cm in a

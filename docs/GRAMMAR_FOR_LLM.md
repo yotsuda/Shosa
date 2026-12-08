@@ -860,7 +860,7 @@ hands     { fist.index(0).middle(0) }             // a finger of its own after t
   `hands { open.fingers(up).palm(fwd) }` is a stop sign; with the arm hanging, `fingers(up)` cannot
   be. Only the part of `palm(…)` square to the fingers counts (`fingers(up).palm(up)` says nothing
   of the palm, SH2011). Without `palm(…)` the palm lies as the arm has it: toward the thigh with the
-  arm hanging, forward and out with the arm raised overhead (the upper arm turned out, as a
+  arm hanging, forward and a little out with the arm raised overhead (the upper arm turned out, as a
   person raises it).
 - **It moves as a gesture does**: `hands { open:4 fist }` closes slowly over four beats; `fist@sharp`
   or `open:3 then:1 fist` snaps shut. It is kept until a word changes it, across sections too. A row
