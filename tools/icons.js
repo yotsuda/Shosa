@@ -71,17 +71,19 @@ const sforzando = [['s'], ['f', glyphs.s.advanceWidth / 250]];
 
 const icons = [
   { name: 'Shosa', folder: 'Shosa/editors/vscode', hue: 10, d: set([['scripts.turn']], [84, 92], 20) },        // a turn: a word of the language, and a movement (the standard cut: 14 is too heavy)
-  { name: 'Bamen', folder: 'Bamen/editors/vscode', hue: 55, d: set([['accordion.discant']], [92, 92]) },     // an accordion's discant: a stage light with its louvres, seen from the front
+  { name: 'Bamen', folder: 'Bamen/editors/vscode', hue: 55, d: set([['noteheads.svaticana.linea.punctum.cavum']], [92, 92]) },     // a hollow square note between two lines: a stage, its curtain between the wings (owner 2026-12-09; the accordion's discant, a stage light, is kept for the next project)
   { name: 'Cantoria', folder: 'Cantoria/editors/vscode', hue: 100, d: set([['clefs.C']], [96, 96]) },
   { name: 'Calamo', folder: 'Calamo/extension', hue: 145, d: set([['scripts.ufermata']], [96, 96]) },      // a fermata: an eye, it reads the page
-  { name: 'Orecchiante', folder: 'Orecchiante', hue: 190, d: set([['clefs.F']], [80, 86]) },                 // an F clef: an ear, it plays by ear
-  { name: 'Suonatore', folder: 'Suonatore/extension', hue: 235, d: set([['scripts.segno']], [92, 92]) },              // the segno, the sign: the player reads the score's signs
+  { name: 'Orecchiante', folder: 'Orecchiante', hue: 190, d: set([['clefs.F']], [80, 86]), scale: 0.77 },    // an F clef: an ear, it plays by ear (scaled to 77% about the centre, owner 2026-12-01)
+  { name: 'Suonatore', folder: 'Suonatore/extension', hue: 235, d: set([['scripts.segno']], [92, 92]), scale: 0.85 }, // the segno, the sign: the player reads the score's signs (scaled to 85% about the centre, owner 2026-12-01)
   { name: 'Lily#', folder: 'LilySharp/editors/vscode', hue: 280, d: set(keyOfG, [104, 108]) },
   { name: 'Sound Font', folder: 'LilySharp/editors/vscode-soundfont', hue: 325, d: set(sforzando, [78, 80]) },
 ];
 
 const tile = id => `<defs><linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2d2d30"/><stop offset="100%" stop-color="#1e1e1e"/></linearGradient></defs>\n  <rect width="128" height="128" rx="16" fill="url(#${id})"/>`;
-const svgOf = icon => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">\n  ${tile('bg')}\n  <path fill="${colour(icon.hue)}" d="${icon.d}"/>\n</svg>\n`;
+// A symbol drawn smaller than its box keeps its path and is scaled about the centre of the tile.
+const pathOf = icon => `<path fill="${colour(icon.hue)}"${icon.scale ? ` transform="translate(64 64) scale(${icon.scale}) translate(-64 -64)"` : ''} d="${icon.d}"/>`;
+const svgOf = icon => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">\n  ${tile('bg')}\n  ${pathOf(icon)}\n</svg>\n`;
 
 const sheetAt = process.argv.indexOf('--sheet');
 if (sheetAt >= 0) {
@@ -89,7 +91,7 @@ if (sheetAt >= 0) {
   const W = 1900, H = 170;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Segoe UI, sans-serif"><rect width="${W / 2}" height="${H}" fill="#252526"/><rect x="${W / 2}" width="${W / 2}" height="${H}" fill="#f3f3f3"/>`;
   [0, W / 2].forEach((x0, side) => icons.forEach((icon, i) => {
-    const body = `${tile(`g${side}_${i}`)}<path fill="${colour(icon.hue)}" d="${icon.d}"/>`, x = x0 + 16 + i * 90;
+    const body = `${tile(`g${side}_${i}`)}${pathOf(icon)}`, x = x0 + 16 + i * 90;
     svg += `<g transform="translate(${x},14) scale(0.64)">${body}</g><text x="${x}" y="114" fill="${side ? '#333' : '#ccc'}" font-size="11">${icon.name}</text><text x="${x}" y="128" fill="${side ? '#333' : '#ccc'}" font-size="11">${colour(icon.hue)}</text>`;
     svg += `<g transform="translate(${x0 + 740 + i * 25},40) scale(${20 / 128})">${body}</g><g transform="translate(${x0 + 740 + i * 25},70) scale(${16 / 128})">${body}</g>`;
   }));
