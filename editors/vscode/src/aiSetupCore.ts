@@ -3,8 +3,22 @@
 // apart from VS Code (test/aiSetupCore.test.mjs). The same shape as Lily#'s (its aiSetupCore.ts), Soro's and
 // Kakiwari's.
 
+import * as path from 'path';
+
 /** The MCP server's name in an AI app's list. */
 export const MCP_NAME = 'shosa';
+
+/** The server's own place (%LOCALAPPDATA%\Shosa\mcp; elsewhere the user's application data), as Soro's is. */
+export function mcpPlace(localAppData: string | undefined, home: string, platform: string): string {
+  const base = localAppData ?? path.join(home, platform === 'darwin' ? 'Library/Application Support' : '.local/share');
+  return path.join(base, 'Shosa', 'mcp');
+}
+
+/** Two paths of the same file, as Windows compares them (case and / or \ not counted). */
+export function samePath(a: string, b: string): boolean {
+  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return norm(a) === norm(b);
+}
 
 /** Claude Code's commands: the old registration taken away (a path of another version), then this one. */
 export function claudeMcpArgs(shosa: string): { remove: string[]; add: string[] } {

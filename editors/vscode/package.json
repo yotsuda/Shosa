@@ -450,6 +450,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "vscode:uninstall": "node ./dist/uninstall.js",
     "check": "tsc --noEmit",
     "test": "node --test"
   },

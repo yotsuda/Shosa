@@ -74,12 +74,13 @@ test('after adding, a Claude Code already open is told to start again: it does n
 test('the server runs from a place of its own, so a Claude Code running it never holds the extension\'s folder', () => {
   // (2026-12-08: two `shosa.exe mcp` from the extension's folder made `code --install-extension` fail with EPERM.)
   const src = readFileSync(new URL('../src/aiSetup.ts', import.meta.url), 'utf8');
-  assert.match(src, /path\.join\(home, 'Shosa', 'mcp'\)/);
+  assert.equal(core.mcpPlace('C:\\Users\\me\\AppData\\Local', 'C:\\Users\\me', 'win32').replace(/\\/g, '/'), 'C:/Users/me/AppData/Local/Shosa/mcp');
+  assert.match(src, /mcpPlace\(process\.env\.LOCALAPPDATA/);
   const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));
   assert.ok(add.indexOf('deploy(context, true)') >= 0 && add.indexOf('deploy(context, true)') < add.indexOf('await starts(shosa)'),
     'put in its place, then started, then registered');
   const remove = src.slice(src.indexOf('async function remove('), src.indexOf('async function offer('));
-  assert.match(remove, /fs\.rmSync\(place\(context\)\.target/);
+  assert.match(remove, /removePlace\(place\(context\)\.target\)/);
   // Registered from the extension's folder before: registered again at the place; at the place already: left.
   const dir = 'C:\\Users\\me\\.vscode\\extensions';
   const placed = 'C:\\Users\\me\\AppData\\Local\\Shosa\\mcp\\shosa.exe';
@@ -108,3 +109,52 @@ test('package.json: starts with VS Code, and the two commands are there', () => 
   assert.equal(titles['shosa.addMcpServer'], 'Shosa: Add the MCP Server to Claude Code');
   assert.equal(titles['shosa.removeMcpServer'], 'Shosa: Remove the MCP Server from Claude Code');
 });
+
+test('uninstalled: a registration of the place is taken off Claude Code\'s list and the place deleted; another is left', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.scripts['vscode:uninstall'], 'node ./dist/uninstall.js');
+  const src = readFileSync(new URL('../src/uninstall.ts', import.meta.url), 'utf8');
+  assert.ok(!/from 'vscode'/.test(src), 'VS Code runs it under Node alone');
+  assert.ok(src.indexOf('samePath(registered, placed)') < src.indexOf('claudeMcpArgs(\'\').remove'));
+  assert.match(src, /removePlace\(target\)/);
+  assert.equal(core.samePath('c:\\Users\\Me\\AppData\\Local\\Shosa\\mcp\\shosa.exe', 'C:/Users/me/AppData/Local/Shosa/mcp/shosa.exe'), true);
+  assert.equal(core.samePath('C:\\MyProj\\Shosa\\Shosa.Cli\\bin\\Debug\\net10.0\\shosa.exe', 'C:/Users/me/AppData/Local/Shosa/mcp/shosa.exe'), false);
+});
+
+test('the server folder is copied to its place, and again only when it came from another server', async () => {
+  const { build } = await import('esbuild');
+  const { mkdtempSync, mkdirSync, writeFileSync: write, existsSync, utimesSync, readdirSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const out = await build({ entryPoints: [new URL('../src/mcpServerPlace.ts', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')], bundle: true, platform: 'node', format: 'esm', write: false });
+  const place = await import('data:text/javascript,' + encodeURIComponent(out.outputFiles[0].text));
+  const root = mkdtempSync(join(tmpdir(), 'shosa-place-'));
+  try {
+    const source = join(root, 'server'), target = join(root, 'mcp');
+    mkdirSync(join(source, 'lib'), { recursive: true });
+    write(join(source, 'shosa.exe'), 'one');
+    write(join(source, 'lib', 'a.dll'), 'a');
+    const exe = place.placeServer(source, target, 'shosa.exe');
+    assert.equal(exe, join(target, 'shosa.exe'));
+    assert.ok(existsSync(join(target, 'lib', 'a.dll')) && existsSync(join(target, '.copied-from')));
+    // Nothing changed: not copied again (a file written there meanwhile stays).
+    write(join(target, 'lib', 'a.dll'), 'touched');
+    place.placeServer(source, target, 'shosa.exe');
+    assert.equal(readFileSync(join(target, 'lib', 'a.dll'), 'utf8'), 'touched');
+    // Another server with an OLDER time (as a VSIX may unpack it): copied again all the same.
+    write(join(source, 'shosa.exe'), 'two!');
+    utimesSync(join(source, 'shosa.exe'), new Date(2000, 0, 1), new Date(2000, 0, 1));
+    place.placeServer(source, target, 'shosa.exe');
+    assert.equal(readFileSync(join(target, 'shosa.exe'), 'utf8'), 'two!');
+    assert.equal(readFileSync(join(target, 'lib', 'a.dll'), 'utf8'), 'a');
+    // A file the server no longer has is taken away; the mark stays.
+    write(join(target, 'stale.dll'), 'x');
+    place.placeServer(source, target, 'shosa.exe');
+    assert.ok(!readdirSync(target).includes('stale.dll') && readdirSync(target).includes('.copied-from'));
+    place.removePlace(target);
+    assert.ok(!existsSync(target));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+

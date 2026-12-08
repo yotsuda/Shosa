@@ -14,6 +14,15 @@ const extension = await build({
   metafile: true,
 });
 
+// What VS Code runs once when the extension is uninstalled (package.json's `vscode:uninstall`): Node alone, no `vscode`.
+await build({
+  entryPoints: ['src/uninstall.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: 'dist/uninstall.js',
+});
+
 const preview = await build({
   entryPoints: ['src/preview/main.js'],
   bundle: true,

@@ -7,11 +7,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { execFile, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import {
-  afterLookup, ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, MCP_NAME, mcpServerLine, needsLookup, needsRegisteringAgain,
-  QUESTION, REGISTERED, REGISTERED_PROGRAM, registeredCommand, shellArg,
+  afterLookup, ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, MCP_NAME, mcpPlace, mcpServerLine, needsLookup, needsRegisteringAgain,
+  QUESTION, REGISTERED, REGISTERED_PROGRAM, registeredCommand,
 } from './aiSetupCore';
+import { placeServer, removePlace, runClaude as run } from './mcpServerPlace';
 
 /** The `shosa` the package carries (tools\pack-extension.ps1 puts it in `server`); none when run from the repository. */
 function program(context: vscode.ExtensionContext): string | undefined {
@@ -20,89 +21,22 @@ function program(context: vscode.ExtensionContext): string | undefined {
 }
 
 // The server runs from a place of its own that outlives the extension's updates, as Soro's does
-// (%LOCALAPPDATA%\Shosa\mcp): registered from the extension's folder, a Claude Code running it held that folder,
-// and the extension could not be installed again (EPERM on renaming yotsuda.shosa-0.3.0, 2026-12-08, DESIGN.md
-// 144). Claude Code is pointed at the place once; an update copies the new server there.
-function place(context: vscode.ExtensionContext): { source: string; target: string; exe: string; exeName: string } {
+// (%LOCALAPPDATA%\Shosa\mcp, mcpServerPlace.ts): registered from the extension's folder, a Claude Code running it held
+// that folder, and the extension could not be installed again (EPERM on renaming yotsuda.shosa-0.3.0, 2026-12-08,
+// DESIGN.md 144). Claude Code is pointed at the place once; an update copies the new server there.
+function place(context: vscode.ExtensionContext): { source: string; target: string; exeName: string } {
   const exeName = process.platform === 'win32' ? 'shosa.exe' : 'shosa';
-  const home = process.env.LOCALAPPDATA ?? path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Application Support' : '.local/share');
-  const target = path.join(home, 'Shosa', 'mcp');
-  return { source: path.join(context.extensionPath, 'server'), target, exe: path.join(target, exeName), exeName };
+  return { source: path.join(context.extensionPath, 'server'), target: mcpPlace(process.env.LOCALAPPDATA, os.homedir(), process.platform), exeName };
 }
 
-/**
- * Makes a folder hold what another holds: its files copied over; a file in use there (a Claude Code running the
- * server) is renamed `*.old-<stamp>` first, which Windows allows where it does not allow writing over it, and old
- * ones nothing holds any more are deleted. What the other does not hold is taken away: the place is the server's alone.
- */
-function copyAside(from: string, to: string, stamp: string): void {
-  fs.mkdirSync(to, { recursive: true });
-  for (const entry of fs.readdirSync(to, { withFileTypes: true })) {
-    if (entry.isFile() && /\.old-\d+$/.test(entry.name)) {
-      try {
-        fs.unlinkSync(path.join(to, entry.name));
-      } catch {
-        // still held: next time
-      }
-    }
-  }
-  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    const source = path.join(from, entry.name);
-    const target = path.join(to, entry.name);
-    if (entry.isDirectory()) {
-      copyAside(source, target, stamp);
-      continue;
-    }
-    try {
-      fs.copyFileSync(source, target);
-    } catch {
-      fs.renameSync(target, `${target}.old-${stamp}`);
-      fs.copyFileSync(source, target);
-    }
-  }
-  for (const name of left(from, to)) {
-    const gone = path.join(to, name);
-    try {
-      fs.rmSync(gone, { recursive: true, force: true });
-    } catch {
-      try {
-        fs.renameSync(gone, `${gone}.old-${stamp}`);
-      } catch {
-        // held, and not to be renamed: next time
-      }
-    }
-  }
-}
-
-/** What a folder holds that the one it is copied from does not (but what was renamed aside): to be taken away. */
-function left(from: string, to: string): string[] {
-  if (!fs.existsSync(to)) {
-    return [];
-  }
-  const kept = new Set(fs.readdirSync(from));
-  return fs.readdirSync(to).filter(name => !kept.has(name) && !/\.old-\d+$/.test(name));
-}
-
-const stamp = (): string => new Date().toISOString().replace(/\D/g, '').slice(0, 14);
-
-/** Puts the server in its place: copied when none is there, the extension's is newer, or the place holds more. */
+/** Puts the server in its place (copied again when it came from another server); undefined without one to put. */
 function deploy(context: vscode.ExtensionContext, always = false): string | undefined {
-  const { source, target, exe, exeName } = place(context);
-  const inside = path.join(source, exeName);
-  if (!fs.existsSync(inside)) {
-    return fs.existsSync(exe) ? exe : undefined;
+  const { source, target, exeName } = place(context);
+  if (!fs.existsSync(path.join(source, exeName))) {
+    const there = path.join(target, exeName);
+    return fs.existsSync(there) ? there : undefined;
   }
-  if (always || !fs.existsSync(exe) || fs.statSync(inside).mtimeMs > fs.statSync(exe).mtimeMs + 1000 || left(source, target).length > 0) {
-    copyAside(source, target, stamp());
-    if (process.platform !== 'win32') {
-      try {
-        fs.chmodSync(exe, 0o755);
-      } catch {
-        // left to show itself when the server is started
-      }
-    }
-  }
-  return fs.existsSync(exe) ? exe : undefined;
+  return placeServer(source, target, exeName, always);
 }
 
 export function registerAiSetup(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): void {
@@ -162,11 +96,7 @@ async function add(context: vscode.ExtensionContext, output: () => vscode.Output
 /** "Remove the MCP Server from Claude Code": taken off Claude Code's list, and its place deleted; not asked about again. */
 async function remove(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): Promise<void> {
   const said = await run(claudeMcpArgs('').remove);
-  try {
-    fs.rmSync(place(context).target, { recursive: true, force: true });
-  } catch {
-    // a file a running Claude Code still holds stays: the rest goes, and it goes with the next removal
-  }
+  removePlace(place(context).target);
   await context.globalState.update(REGISTERED, false);
   await context.globalState.update(REGISTERED_PROGRAM, undefined);
   await context.globalState.update(ASKED, 'never');
@@ -311,14 +241,4 @@ function starts(shosa: string): Promise<true | string> {
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
       params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'shosa-vscode', version: '1' } } }) + '\n');
   });
-}
-
-/** Runs Claude Code's command: whether it succeeded, and what it said (its error's first line when it failed). */
-function run(args: string[]): Promise<{ ok: boolean; text: string }> {
-  // On Windows `claude` may be a .cmd shim, found through the shell.
-  const shell = process.platform === 'win32';
-  return new Promise(resolve => execFile('claude', shell ? args.map(shellArg) : args, { shell, timeout: 30000, windowsHide: true },
-    (error, stdout, stderr) => resolve(error
-      ? { ok: false, text: (stderr.trim() || error.message).split(/\r?\n/)[0] }
-      : { ok: true, text: stdout })));
 }
