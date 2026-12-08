@@ -31,14 +31,6 @@ public static class Skeleton
     /// <summary>How much of the way across the body (metres) the way from one hand to the other has in it (DESIGN.md 147).</summary>
     private const double HandsAcross = 0.06;
 
-    /// <summary>
-    /// How much of the turn a held hand makes to face the hand it holds, by how far it already faces it (the cosine): all
-    /// of it within a quarter turn, less to none from a quarter turn to a third, none beyond: a palm turned away is as far
-    /// from it either way round, and the way chosen would flip from one frame to the next; one square to it is not
-    /// (DESIGN.md 148: a palm forward over a raised arm, turned only as far as it already faced the neighbour, did not
-    /// meet the hand it held).
-    /// </summary>
-    private static double Facing(double cos) => Smooth(Math.Clamp((cos + 0.5) / 0.5, 0, 1));
 
     public const int Hips = 0, Spine = 1, Chest = 2, Neck = 3, Head = 4,
         LShoulder = 5, LUpperArm = 6, LLowerArm = 7, LHand = 8, RShoulder = 9, RUpperArm = 10, RLowerArm = 11, RHand = 12,
