@@ -66,5 +66,27 @@ export function mayAsk(asked: string | undefined, version: string): boolean {
   return asked !== 'never' && asked !== version;
 }
 
+/**
+ * Whether Claude Code is looked at when the extension starts: always for a server remembered as added (to keep it
+ * current, or to find it taken off the list from outside), else only for a question that may be asked.
+ */
+export function needsLookup(registered: boolean, asked: string | undefined, version: string): boolean {
+  return registered || mayAsk(asked, version);
+}
+
+/**
+ * What follows from Claude Code's list (`claude mcp get shosa`), once claude has been found: a server on it is
+ * remembered (if it was not) and kept current; one remembered but no longer on it is forgotten (owner's decision
+ * 2026-12-08: taken off by hand, it was never asked about again), and then asked about as by one who never
+ * answered — unless the answer was "never", or "not now" in this version.
+ */
+export function afterLookup(registered: boolean, asked: string | undefined, version: string, onList: boolean):
+  { remember: boolean; forget: boolean; keepCurrent: boolean; ask: boolean } {
+  if (onList) {
+    return { remember: !registered, forget: false, keepCurrent: true, ask: false };
+  }
+  return { remember: false, forget: registered, keepCurrent: false, ask: mayAsk(asked, version) };
+}
+
 /** The question, five seconds after VS Code starts. */
 export const QUESTION = 'Shosa: add its MCP server to Claude Code? Claude Code can then write, check and look at dances (.shosa) with Shosa\'s tools.';

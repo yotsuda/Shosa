@@ -8233,3 +8233,6 @@ line { arms { neighbor.hand:2 then:2 neighbor.hand.high:2 then:2 down:2 } }
 - **`clapUp` を合わせ直した**: 前へ回ると両手の横の間が開き、頭の上の手拍子が 5.0 → 7.6 cm になった。`up.across(16.5)` → `up.across(18)` で 5.0 cm に戻した。`bigHeart` (`up.across(20).bent(80)`) と `rainbowArc` も前へ寄るが形は保つ (絵で見ていない: ユーザーの目で)。
 - 試験の直し: `An_arm_leans_with_the_torso_only_when_it_says_body` は胴を左へ 45° 傾けて腕を部屋の真上に保つ。頭が左腕の真下に入るので、左腕は前へ 25° 回る (左右の成分は 0)。部屋に対して真上は右腕で確かめ、左腕は前へだけ回ることを足した。新しい試験 `An_arm_in_across_overhead_passes_in_front_of_the_head_and_one_clear_of_it_is_not_moved`。試験 770 件。文法書の「Gesture targets」に 1 行。**拡張は入れ直せていない** (`code --install-extension` が 2 回とも失敗。パッケージ `artifacts\extension\shosa-win32-x64-0.3.0.vsix` はできている)。
 
+
+- **144 の追記 (2026-12-08、Lily# のセッション経由のユーザーの決定)**: 「登録済み」の記録を、起動のたびに Claude Code の一覧と照らし合わせる。Lily# で、記録が registered のままユーザーがターミナルで `claude mcp remove` を打つと二度と尋ねなかったため (Shosa も同じ作りだった)。`aiSetupCore.ts` の `needsLookup` (登録済みなら毎回、そうでなければ尋ねてよいときだけ claude を見る) と `afterLookup` (一覧にあれば覚えて keepCurrent、記録はあるのに一覧に無ければ `REGISTERED` を false・`mcp.claudeCode.shosa` を undefined にして、未回答の人と同じく一度だけ尋ねる。`ASKED` が `never` か今の版なら尋ねない)。`claude --version` が失敗したら何も覚えず何も忘れない。拡張の Remove は `never` なので尋ねない。拡張の試験 48 件。
+

@@ -8,7 +8,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { execFile, spawn } from 'child_process';
 import {
-  ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, MCP_NAME, mcpServerLine, needsRegisteringAgain,
+  afterLookup, ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, MCP_NAME, mcpServerLine, needsLookup, needsRegisteringAgain,
   QUESTION, REGISTERED, REGISTERED_PROGRAM, registeredCommand, shellArg,
 } from './aiSetupCore';
 
@@ -87,7 +87,8 @@ async function remove(context: vscode.ExtensionContext, output: () => vscode.Out
  * When the extension starts (with VS Code): where the server is added already, registered again with this
  * version's `shosa` when an update brought another (without a word); else, for a user who has Claude Code and
  * has not said, the question whether to add it, once (put off, it is asked again after the next update;
- * "Don't Ask Again" is kept).
+ * "Don't Ask Again" is kept). What is remembered follows Claude Code's list (owner's decision 2026-12-08): a
+ * server remembered as added that is no longer on it is forgotten, and asked about as by one who never answered.
  */
 async function offer(context: vscode.ExtensionContext, output: () => vscode.OutputChannel): Promise<void> {
   // Not while the extension is being developed or tested: the question is for who installed it.
@@ -98,25 +99,34 @@ async function offer(context: vscode.ExtensionContext, output: () => vscode.Outp
   if (!shosa) {
     return;
   }
-  if (context.globalState.get<boolean>(REGISTERED)) {
-    await keepCurrent(context, output, shosa);
-    return;
-  }
-
+  const registered = context.globalState.get<boolean>(REGISTERED) === true;
   const version = String(context.extension.packageJSON.version ?? '');
-  if (!mayAsk(context.globalState.get<string>(ASKED), version)) {
+  const asked = context.globalState.get<string>(ASKED);
+  if (!needsLookup(registered, asked, version)) {
     return;
   }
-  // No Claude Code here: nothing to ask, and nothing remembered (one installed later is asked about at the next
-  // start). Registered before this was remembered (by hand): remembered now, and kept current if it is the extension's own.
+  // No Claude Code here (or not found now): nothing is asked, and nothing remembered or forgotten (one installed
+  // later is asked about at the next start).
   if (!(await run(['--version'])).ok) {
     return;
   }
   const got = await run(['mcp', 'get', MCP_NAME]);
-  if (got.ok) {
+  const next = afterLookup(registered, asked, version, got.ok);
+  if (next.remember) {
+    // Registered before this was remembered (by hand): remembered now, and kept current if it is the extension's own.
     await context.globalState.update(REGISTERED, true);
     await context.globalState.update(REGISTERED_PROGRAM, registeredCommand(got.text));
+  }
+  if (next.forget) {
+    // Remembered as added, but taken off Claude Code's list from outside (`claude mcp remove` by hand, Claude Code
+    // set up anew). Taken off by the extension's Remove command, it says "never" too, and is not asked about.
+    await context.globalState.update(REGISTERED, false);
+    await context.globalState.update(REGISTERED_PROGRAM, undefined);
+  }
+  if (next.keepCurrent) {
     await keepCurrent(context, output, shosa);
+  }
+  if (!next.ask) {
     return;
   }
 

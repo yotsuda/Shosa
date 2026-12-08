@@ -37,6 +37,33 @@ test('asked when never answered, or put off in another version; never after Don\
   assert.match(core.QUESTION, /^Shosa: add its MCP server to Claude Code\? /);
 });
 
+test('a server remembered as added is looked for on Claude Code\'s list at every start; otherwise only when a question may be asked', () => {
+  assert.equal(core.needsLookup(true, 'never', '0.4.0'), true);
+  assert.equal(core.needsLookup(false, undefined, '0.4.0'), true);
+  assert.equal(core.needsLookup(false, 'never', '0.4.0'), false);
+  assert.equal(core.needsLookup(false, '0.4.0', '0.4.0'), false);
+});
+
+test('forgets a server taken off Claude Code\'s list from outside, and asks again once', () => {
+  // On the list: remembered if it was not, and kept current.
+  assert.deepEqual(core.afterLookup(true, undefined, '0.4.0', true), { remember: false, forget: false, keepCurrent: true, ask: false });
+  assert.deepEqual(core.afterLookup(false, undefined, '0.4.0', true), { remember: true, forget: false, keepCurrent: true, ask: false });
+  // Remembered but gone (`claude mcp remove` by hand): forgotten, and asked as one who never answered.
+  assert.deepEqual(core.afterLookup(true, undefined, '0.4.0', false), { remember: false, forget: true, keepCurrent: false, ask: true });
+  // … unless they said never (the extension's own Remove says so too), or not now in this version.
+  assert.deepEqual(core.afterLookup(true, 'never', '0.4.0', false), { remember: false, forget: true, keepCurrent: false, ask: false });
+  assert.deepEqual(core.afterLookup(true, '0.4.0', '0.4.0', false), { remember: false, forget: true, keepCurrent: false, ask: false });
+  // Never added, not on the list: the question, as before.
+  assert.deepEqual(core.afterLookup(false, '0.3.0', '0.4.0', false), { remember: false, forget: false, keepCurrent: false, ask: true });
+});
+
+test('offer: claude is asked for before anything is remembered or forgotten', () => {
+  const src = readFileSync(new URL('../src/aiSetup.ts', import.meta.url), 'utf8');
+  const offer = src.slice(src.indexOf('async function offer('), src.indexOf('async function keepCurrent('));
+  const version = offer.indexOf("run(['--version'])"), get = offer.indexOf("run(['mcp', 'get', MCP_NAME])");
+  assert.ok(version >= 0 && version < get && get < offer.indexOf('globalState.update('));
+});
+
 test('claude mcp get: the program it runs', () => {
   assert.equal(core.registeredCommand(`shosa:\n  Scope: User config\n  Type: stdio\n  Command: ${exe}\n  Args: mcp\n`), exe);
   assert.equal(core.registeredCommand('No MCP server found'), undefined);
