@@ -60,7 +60,7 @@ async function add(context: vscode.ExtensionContext, output: () => vscode.Output
   // (for another AI app: the stdio server's command)
   output().appendLine(`Shosa's MCP server added to Claude Code: ${mcpServerLine(shosa)}`);
   void vscode.window.showInformationMessage(
-    `Shosa: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it (in one already open: /mcp, then Reconnect).`);
+    `Shosa: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it. Start one that is already open again.`);
 }
 
 /** "Remove the MCP Server from Claude Code": taken off Claude Code's list; not asked about again. Its files are the extension's own and stay. */

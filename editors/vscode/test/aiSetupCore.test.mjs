@@ -64,6 +64,13 @@ test('offer: claude is asked for before anything is remembered or forgotten', ()
   assert.ok(version >= 0 && version < get && get < offer.indexOf('globalState.update('));
 });
 
+test('after adding, a Claude Code already open is told to start again: it does not list a server added after it started', () => {
+  // (The owner tried it, 2026-12-08: /mcp in an open Claude Code did not list it, so "then Reconnect" was wrong.)
+  const src = readFileSync(new URL('../src/aiSetup.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('A Claude Code started from now on uses it. Start one that is already open again.'));
+  assert.ok(!src.includes('then Reconnect'));
+});
+
 test('claude mcp get: the program it runs', () => {
   assert.equal(core.registeredCommand(`shosa:\n  Scope: User config\n  Type: stdio\n  Command: ${exe}\n  Args: mcp\n`), exe);
   assert.equal(core.registeredCommand('No MCP server found'), undefined);

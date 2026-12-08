@@ -17,7 +17,7 @@ Lily# のセッション経由のユーザーの依頼「MCP サーバーは確�
 
 - `shosa mcp` (`Shosa.Core\Ai\McpServer.cs`): 道具 5 つ (Copilot 向けの 6 つから `shosa_edit` を除く)。拡張 `aiSetup.ts`・`aiSetupCore.ts` は Lily# の写し: `onStartupFinished`、5 秒後に 1 回だけ Add / Not Now / Don't Ask Again、起動を確かめてから `claude mcp add --scope user shosa -- <server\shosa.exe> mcp`、更新で登録し直す、Add・Remove のコマンド。**言語サーバーは `.shosa` が開いたとき (か、道具の頼み) だけ起こすように変えた** (`extension.ts` の `start`)。
 - 試験 C# 769 件、拡張 45 件、`tools\test-extension-host.ps1 -Repository` も全部 ok (前に動かなかった件は今回は動いた)。拡張は入れ直した。
-- **ユーザーの目はまだ**: Reload Window の 5 秒後に質問が出るか、Add で登録され Claude Code の `/mcp` に shosa が出るか。開発の deploy は版が 0.3.0 のままなので、Not Now を選ぶと次の版まで聞かれない (コマンドの Add で登録できる)。
+- **ユーザーの目はまだ**: Reload Window の 5 秒後に質問が出るか、Add で登録され、新しく起動した Claude Code の `/mcp` に shosa が出るか (開いたままの Claude Code は起動後に足されたサーバーを出さない: 2026-12-08 にユーザーが Lily# で試した)。開発の deploy は版が 0.3.0 のままなので、Not Now を選ぶと次の版まで聞かれない (コマンドの Add で登録できる)。
 - Lily# のセッションに結果を返した。2026-12-08 の追記: 「登録済み」の記録を起動のたびに Claude Code の一覧と照らし、外から消されていたら忘れてもう一度だけ尋ねる (DESIGN.md 144 の最後)。
 
 ## 書き手の試験 (新しい 4 つの語) と、腕の道が 1 コマで入れ替わる誤り (2026-11-28 の 5 つ目のセッション、DESIGN.md 136)
