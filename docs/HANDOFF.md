@@ -4,6 +4,7 @@
 リポジトリは `C:\MyProj\Shosa`。このファイルは 2026-11-20 まで根の `CLAUDE.md` だった (ユーザー: ほかのプロジェクトと同じく `docs/HANDOFF.md` に)。
 下のパスはリポジトリの根から。
 - ★ **開始時に `C:\MyProj\Bamen\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
+- ★ **次の大きな仕事：依頼 3「書いた振りを、手で付けた踊りのように見せる」(2026-12-10、`open`)**。オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Bamen\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Bamen が撮り直してオーナーに見せる)。
 
 ## 文法書の整理と、腕は頭を通らない (2026-12-08、DESIGN.md 145・146)
 
