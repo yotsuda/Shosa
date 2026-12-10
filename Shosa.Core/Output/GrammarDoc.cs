@@ -107,6 +107,7 @@ public static class GrammarDoc
             | `tempo N` | Beats per minute; 90 if not written (see "A tempo: three spellings"). |
             | `time N/N` | Beats per bar / beat unit; 4/4 if not written. The time of every section that writes none. |
             | `fps N` | Frames per second of the output, and what a length in frames counts; 30 if not written. |
+            | `life N%` | How much the body moves by itself and follows through (see "A body moves as a person's does"): 0% to 200%, 100% if not written. |
             | `using "parts.shosa"` | Another file joins this one (see "Files of parts"). |
             | `music "song.lys"` | The song this is danced to (see "Dancing to a song"). |
             | `role NAME` | An owner of choreography. At least one (see "Roles and dancers"). |
@@ -499,9 +500,16 @@ public static class GrammarDoc
             - **A body is never quite still**: in rows nobody writes (`torso`, `head`, `hips`, and `steps`
               while both feet stand) it breathes, its weight drifts a few centimetres, and the chest and
               head go a little with the arms. Unwritten arms swing while the feet walk, unwritten hips and
-              shoulders turn a few degrees with the legs: do not write the swing of a plain walk. It is the
-              same for the same text, and a loop still joins. A written row is exactly as written:
-              `torso { up }`, `arms { down }` keep them still.
+              shoulders turn a few degrees with the legs: do not write the swing of a plain walk. A written
+              `torso` and `head` still breathe and drift, less (about half), on top of their words.
+            - **A body moves as a person's does** (`life`): before a big movement a part winds up a little
+              the other way, it goes a few centimetres past where it stops and settles back, the elbow leads
+              the hand, the chest goes a little after the hips (a step aside leaves it behind for a moment).
+              A word said again is said a few degrees differently, and an arm sent in a direction keeps its
+              elbow a little bent (`bent(0)` straightens it). A slow movement has almost none of this; a
+              `@sharp` one the most. A hand held at a place (`chest`, `clap`, `hip`, another's hand, the mic,
+              the thigh sitting) stays exactly there. It is the same for the same text, and a loop still
+              joins. `life 50%` is half of all of it, `life 0%` none: the body moves exactly as written.
             - **An arm at `down` hangs as an unwritten arm does** (the elbow a little bent, the hand by the
               thigh): `down` puts an arm back.
             - **A part follows the torso only when its target says `.body`**: arms at `up` stay vertical

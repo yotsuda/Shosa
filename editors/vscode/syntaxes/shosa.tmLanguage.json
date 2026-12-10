@@ -40,7 +40,7 @@
         "2": { "name": "entity.name.function.shosa" }
       }
     },
-    { "name": "keyword.control.shosa", "match": "(?<![.@!:\\w])(using|title|tempo|time|fps|music|q|verse)\\b(?!\\.)" },
+    { "name": "keyword.control.shosa", "match": "(?<![.@!:\\w])(using|title|tempo|time|fps|life|music|q|verse)\\b(?!\\.)" },
     { "name": "keyword.control.shosa", "match": "(?<![.@!:\\w])upbeat(?=[ \\t]+\\d)" },
     { "name": "entity.name.function.track.shosa", "match": "\\b(body|steps|height|arms|leftArm|rightArm|legs|leftLeg|rightLeg|turnout|hips|torso|shoulders|head|hands|leftHand|rightHand|face|juggle|quality)\\b(?=\\s*\\{)" },
     {

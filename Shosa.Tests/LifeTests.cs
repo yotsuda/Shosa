@@ -67,18 +67,24 @@ public class LifeTests
     }
 
     [Fact]
-    public void A_written_row_is_not_moved_by_life()
+    public void A_written_torso_breathes_on_top_of_its_words_less_than_an_unwritten_one()
     {
+        // DESIGN.md 153: `torso { up:8 }` stood like a post. Where it holds it breathes, and goes over with the weight,
+        // by WrittenLife of what an unwritten torso does.
         string tracks = "    torso { up:8 }\n    head { fwd:8 }\n    hips { center:8 }";
         var alive = Solve(Samples.Solo(tracks, "tempo 100\ntime 4/4\n"));
         var still = ShosaCompilation.Compile(Samples.Solo(tracks, "tempo 100\ntime 4/4\n")).Clip;
-        // The weight still drifts (the steps row is not written), so measure the chest and the face against the pelvis.
-        for (int f = 0; f < alive.Figures[0].Frames.Count; f += 7)
+        var unwritten = Solve(Samples.Solo("    hips { center:8 }", "tempo 100\ntime 4/4\n"));
+        // The weight drifts (the steps row is not written), so measure the chest against the pelvis.
+        double most = 0, mostUnwritten = 0;
+        for (int f = 0; f < alive.Figures[0].Frames.Count; f++)
         {
-            var a = At(alive, f, Rig.Chest) - At(alive, f, Rig.Pelvis);
-            var s = At(still, f, Rig.Chest) - At(still, f, Rig.Pelvis);
-            Assert.True(a.Normalized().Cross(s.Normalized()).Length < 1e-3, $"frame {f}: the torso leans");
+            var s = (At(still, f, Rig.Chest) - At(still, f, Rig.Pelvis)).Normalized();
+            double Lean(MotionClip clip) => Math.Asin(Math.Min(1, (At(clip, f, Rig.Chest) - At(clip, f, Rig.Pelvis)).Normalized().Cross(s).Length)) * 180 / Math.PI;
+            most = Math.Max(most, Lean(alive));
+            mostUnwritten = Math.Max(mostUnwritten, Lean(unwritten));
         }
+        Assert.InRange(most, 0.3, 0.8 * mostUnwritten);
     }
 
     private const string Walk = "    steps { leftFoot.fwd rightFoot.fwd leftFoot.fwd rightFoot.fwd | leftFoot.fwd rightFoot.fwd leftFoot.fwd stand }";

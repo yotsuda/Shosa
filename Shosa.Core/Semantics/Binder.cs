@@ -144,6 +144,7 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
     private string _title = "";
     private double _tempo = 90;
     private int _beatsPerBar = 4, _beatUnit = 4, _fps = 30;
+    private double _life = 1;
     private string? _music, _musicScore;
     private SyntaxNode? _musicNode, _timeNode;
     private bool _tempoWritten, _scoreTempo;    // _scoreTempo: by the score itself
@@ -682,6 +683,7 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
         Tempos = [.. _tempos],
         Meters = [.. _meters],
         Fps = _fps,
+        Life = _life,
         Music = _music is null || _song is null ? null : new MusicIr(_music, _musicScore, _songOrder, _tempoWritten ? _tempo : null, _tempoWritten ? null : _song.Recording),
     };
 
@@ -916,6 +918,18 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
                         Error("SH1001", numbers[0].Span, "The frame rate is a whole number of frames per second, from 1 to 240.");
                     else
                         _fps = (int)fps;
+                }
+                break;
+            case "life":
+                if (numbers.Count == 1)
+                {
+                    double life = Number(numbers[0]);
+                    if (header.Token(SyntaxKind.Percent) is null)
+                        Error("SH1001", numbers[0].Span, $"Life is said in percent: life {numbers[0].Text}% (0% none, 100% as Shosa has it, up to 200%).");
+                    else if (life is < 0 or > 200)
+                        Error("SH1001", numbers[0].Span, "Life goes from 0% (none: the body moves only as written) to 200% (twice as Shosa has it).");
+                    else
+                        _life = life / 100;
                 }
                 break;
             case "time":

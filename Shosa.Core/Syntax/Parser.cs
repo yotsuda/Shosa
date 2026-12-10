@@ -16,7 +16,7 @@ namespace Shosa.Core.Syntax;
 internal sealed class Parser
 {
     private static readonly HashSet<string> TopKeywords =
-        ["using", "title", "tempo", "time", "fps", "music", "role", "dancer", "pose", "move", "section", "form", "score", "formation"];
+        ["using", "title", "tempo", "time", "fps", "life", "music", "role", "dancer", "pose", "move", "section", "form", "score", "formation"];
     private static readonly HashSet<string> ClauseKeywords = ["on", "at", "facing", "mirror", "delay", "free", "in", "sings", "mic", "juggles", "height"];
     private static readonly HashSet<string> ScoreItemKeywords = ["form", "tempo", "title", "music", "dancer", "loop", "inPlace"];
 
@@ -94,6 +94,13 @@ internal sealed class Parser
                     return new GreenInner(SyntaxKind.Header, tempo);
                 }
                 case "fps": return new GreenInner(SyntaxKind.Header, [Next(), ExpectOnLine(SyntaxKind.Number, "Frames per second")]);
+                case "life":
+                {
+                    var life = new List<GreenNode> { Next(), ExpectOnLine(SyntaxKind.Number, "How much life, in percent (life 50%)") };
+                    if (Kind == SyntaxKind.Percent)
+                        life.Add(Next());
+                    return new GreenInner(SyntaxKind.Header, life);
+                }
                 case "time":
                     return new GreenInner(SyntaxKind.Header,
                     [

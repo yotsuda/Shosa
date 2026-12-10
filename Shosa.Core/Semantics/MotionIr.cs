@@ -55,6 +55,8 @@ public sealed class MotionIr
     public bool Loop { get; set; }
     /// <summary>The travel over the floor is taken out of the output and reported as a velocity.</summary>
     public bool Inplace { get; set; }
+    /// <summary>How much a body moves by itself and follows through (`life`, DESIGN.md 153): 0 not at all, 1 as Shosa has it.</summary>
+    public double Life { get; set; } = 1;
     /// <summary>The song this is danced to, and how it is to sound beside the dance.</summary>
     public MusicIr? Music { get; set; }
     public List<DancerIr> Dancers { get; } = [];

@@ -66,6 +66,8 @@ public class SitTests
     public void Sitting_the_hands_rest_on_the_thighs_and_the_arms_do_what_their_rows_say()
     {
         using var life = Solver.Life(true);
+        // (What the rows say, without what a body adds to it: a word said again is turned a little aside, DESIGN.md 153.)
+        using var follow = Solver.Follow(false);
         var compilation = Compile("    steps { stand:8 }\n    height { sit(0.45m):8 }\n    rightArm { down:2 fwd:2 down:4 }");
         Assert.Empty(compilation.Diagnostics);
         // The unwritten left hand: over the left thigh, above the seat, and still (the weight does not drift on a seat).

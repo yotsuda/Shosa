@@ -28,6 +28,20 @@ public static class Solver
     public static bool LifeByDefault { get; set; } = true;
     private static readonly AsyncLocal<bool?> LifeHere = new();
     internal static bool LifeOn => LifeHere.Value ?? LifeByDefault;
+    private static readonly AsyncLocal<bool?> FollowHere = new();
+    /// <summary>Whether the body follows through (DESIGN.md 153) where life is on.</summary>
+    internal static bool FollowOn => FollowHere.Value ?? true;
+
+    /// <summary>
+    /// Following through on or off for what this flow of execution solves, until the result is disposed: off only to
+    /// compare a clip with and without it (the tests, the tools in out\follow). A score's `life 0%` turns all of life off.
+    /// </summary>
+    public static IDisposable Follow(bool on)
+    {
+        var before = FollowHere.Value;
+        FollowHere.Value = on;
+        return new Restore(() => FollowHere.Value = before);
+    }
 
     /// <summary>Life on or off for what this flow of execution solves, until the result is disposed.</summary>
     public static IDisposable Life(bool on)
@@ -277,19 +291,22 @@ public static class Solver
     /// A figure at one frame: its joints (as the clip has them: `inPlace` taken out), what was wrong there, the way
     /// it faces, where its body really is (before `inPlace`), and the two rows of the clip.
     /// </summary>
-    private readonly record struct Posed(Vec3[] Pose, PoseProblems Problems, double Facing, Body Body, float[] Data, float[] Turns, float[]? Hands = null);
+    private readonly record struct Posed(Vec3[] Pose, PoseProblems Problems, double Facing, Body Body, float[] Data, float[] Turns, Vec3[] Written, float[]? Hands = null);
 
     /// <param name="travel">`inPlace`: the travel taken out over the clip; else nothing.</param>
     private static Posed PoseFrame(FigureSolver solver, MotionIr ir, double t, Vec3 travel)
     {
-        var pose = solver.Pose(t, out var problems);
+        var pose = solver.Pose(t, out var problems, out var written);
         var body = new Body(pose[Rig.Head], pose[Rig.Chest], pose[Rig.Waist], pose[Rig.Pelvis],
             [pose[Rig.LHip], pose[Rig.LKnee], pose[Rig.LAnkle]], [pose[Rig.RHip], pose[Rig.RKnee], pose[Rig.RAnkle]]);
         if (ir.Inplace && ir.TotalBeats > 0)
         {
             var back = travel * (t / ir.TotalBeats);
             for (int j = 0; j < pose.Length; j++)
+            {
                 pose[j] -= back;
+                written[j] -= back;
+            }
         }
 
         var data = new float[pose.Length * 3];
@@ -319,7 +336,7 @@ public static class Solver
             turns[b * 4 + 2] = (float)rotations[b].Z;
             turns[b * 4 + 3] = (float)rotations[b].W;
         }
-        return new Posed(pose, problems, solver.FacingAt(t), body, data, turns, hands);
+        return new Posed(pose, problems, solver.FacingAt(t), body, data, turns, written, hands);
     }
 
     /// <summary>
@@ -366,12 +383,13 @@ public static class Solver
         var posed = new Posed[dancers][];
         for (int d = 0; d < dancers; d++)
             posed[d] = new Posed[frames];
-        bool life = LifeOn;
+        bool life = LifeOn, follow = FollowOn;
         try
         {
             Parallel.For(0, stretches, s =>
             {
                 using var _ = Life(life);
+                using var __ = Follow(follow);
                 // The first stretch on the solvers the clip already has; the others on their own.
                 var mine = s == 0 ? solvers : Solvers(ir, beatsPerFrame, beatOfFrame);
                 int from = s * stretch, to = Math.Min(frames, from + stretch);
@@ -424,7 +442,7 @@ public static class Solver
             if (dancer.Sings is { } sung)
                 clipFigure.Mouth = Mouth.Frames(sung, secondsOfFrame, clip.SecondsAt);
             // The face (DESIGN.md 131): its row's looks, and the eyes blinking by themselves as the rest of a body at rest moves.
-            clipFigure.Face = Face.Frames(dancer.Tracks.GetValueOrDefault(Channels.Face), secondsOfFrame, clip.SecondsAt, dancer.Id, LifeOn, totalSeconds, ir.Loop);
+            clipFigure.Face = Face.Frames(dancer.Tracks.GetValueOrDefault(Channels.Face), secondsOfFrame, clip.SecondsAt, dancer.Id, LifeOn && ir.Life > 0, totalSeconds, ir.Loop);
             // The eyes, where the neck does not turn as far as the head is sent (DESIGN.md 149): for a character, which has eyes.
             if (dancer.Model is not null)
             {
@@ -509,7 +527,9 @@ public static class Solver
             {
                 double t = beatOfFrame[f];
                 var posed = ahead is null ? PoseFrame(solver, ir, t, travel) : ahead[d][f];
-                var (pose, problems, facing) = (posed.Pose, posed.Problems, posed.Facing);
+                var (problems, facing) = (posed.Problems, posed.Facing);
+                // What is too fast is judged on the words, not on what Shosa adds to them (DESIGN.md 153).
+                var pose = posed.Written;
                 body.Add(posed.Body);
                 clipFigure.Frames.Add(posed.Data);
                 clipFigure.Yaws.Add(facing);
@@ -1003,7 +1023,7 @@ internal sealed class Curve
     }
 }
 
-internal sealed class FigureSolver
+internal sealed partial class FigureSolver
 {
     private bool _toForehead, _fromForehead;   // while an arm is on its way to the forehead, or away from it (ArmBlend)
 
@@ -1150,13 +1170,16 @@ internal sealed class FigureSolver
     // only as much as the feet stand still. No chance in it: the same text moves the same way, and a loop
     // joins (the periods divide it). Each dancer has its own phase, so a line does not breathe as one.
     private const double BreathSeconds = 3.6, SwaySeconds = 7.2;
+    /// <summary>How much of a body's own small movements a row the dancer wrote has on top of its words (DESIGN.md 153).</summary>
+    private const double WrittenLife = 0.6;
     private double _breath, _sway, _wander, _phase, _lifeShare = 1;
     private bool _alive;
 
-    private void SetUpLife()
+    private void SetUpLife(double life)
     {
-        _alive = Solver.LifeOn;
-        _lifeShare = _alive ? 1 : 0;
+        // (`life 50%` makes all of it half as much; `life 0%` none: DESIGN.md 153.)
+        _alive = Solver.LifeOn && life > 0;
+        _lifeShare = _alive ? life : 0;
         double perSecond = TempoMap.BpmAt(_tempos, 0) / 60;
         double Period(double seconds)
         {
@@ -1236,8 +1259,9 @@ internal sealed class FigureSolver
         _leftHand = Row(Channels.LeftHand);
         _rightHand = Row(Channels.RightHand);
         _sits = _height.Any(seg => seg.Seat is not null);
-        SetUpLife();
+        SetUpLife(ir.Life);
         SetUpMic();
+        SetUpFollow(ir);
         Juggling = Juggling.Build(dancer, _tempos);
     }
 
@@ -3425,6 +3449,17 @@ internal sealed class FigureSolver
             double sideways = 0.05 * (upR - upL) + 0.02 * drift;
             torso = new Vec3(sideways, 1, 0.02 * Wave(t, _breath) - back).Normalized();
         }
+        else if (_alive && !LeavesTheFeet)
+        {
+            // A written torso is not frozen either where it holds (DESIGN.md 153: `torso { up:16 }` stood like a post): it
+            // breathes, and goes with the arms and the weight, by WrittenLife of the unwritten one's, on top of its words.
+            var (upL, fwdL) = ArmRaise(_leftArm, t);
+            var (upR, fwdR) = ArmRaise(_rightArm, t);
+            double back = 0.05 * (upL + upR) / 2 + 0.03 * (fwdL + fwdR) / 2;
+            double sideways = 0.05 * (upR - upL) + 0.02 * drift;
+            var by = new Vec3(sideways, 0, 0.02 * Wave(t, _breath) - back) * WrittenLife;
+            torso = (torso + by).Normalized();
+        }
         // Mills' Mess: the back sways at the waist to the side of the arm that crosses below, the shoulder of the one above
         // up, so the two have room (DESIGN.md 118.12). Where the torso's row says nothing; after the unwritten torso's own
         // sway, which set it afresh and had undone this.
@@ -3703,6 +3738,7 @@ internal sealed class FigureSolver
         _trunkOf = new Trunk[beats.Length];
         _trunkHas = new bool[beats.Length];
         _frameHint = 0;
+        FollowFrames(beats.Length);
     }
 
     /// <summary>The frame at exactly this beat, or -1: a moment between frames, or before the frames were told.</summary>
@@ -4249,14 +4285,17 @@ internal sealed class FigureSolver
         }
     }
 
-    public Vec3[] Pose(double t, out PoseProblems problems)
+    public Vec3[] Pose(double t, out PoseProblems problems) => Pose(t, out problems, out _);
+
+    /// <param name="written">The pose as the words have it, before the body follows through (DESIGN.md 153): what is too fast is judged on it.</param>
+    public Vec3[] Pose(double t, out PoseProblems problems, out Vec3[] written)
     {
         _posing++;
         try
         {
-            var pose = PoseCore(t, out problems);
-            SoftenTakeoutArms(t, pose);
-            return pose;
+            written = RawPose(t, out problems);
+            SoftenTakeoutArms(t, written);
+            return Followed(t, written);
         }
         finally
         {
@@ -4466,7 +4505,7 @@ internal sealed class FigureSolver
             // flesh the hand is not under the shoulder joint. (`down.bent` is still the short arm straight down, and `down.bent(0)` the straight arm.)
             if (d[1] < -0.9999 && seg.Bend is null && seg.Pole is null)
                 return seg.Body ? Hang(torsoLeft, torsoUp, torsoFwd) : Rest(Hang(c.Left, Vec3.Up, c.Fwd));
-            return ClearOfHead(Frame(seg, d) * Reach(seg, Rig.UpperArm, Rig.Forearm, 0.999));
+            return ClearOfHead(solver.Varied(seg, Frame(seg, d)) * Reach(seg, Rig.UpperArm, Rig.Forearm, seg.Bend == 0 ? 0.999 : solver.StraightArm));
         }
 
         // An arm sent in a direction does not go through the head (DESIGN.md 146): straight up and in across the
@@ -4811,6 +4850,12 @@ internal sealed class FigureSolver
             double up = (ArmRaise(_leftArm, t).Up + ArmRaise(_rightArm, t).Up) / 2;
             double yaw = 0.08 * Wave(t, _wander, 0.3), pitch = 0.025 * Wave(t, _breath, 0.25) + 0.07 * up;
             gaze = (gaze + faceLeft * yaw + Vec3.Up * pitch).Normalized();
+        }
+        else if (_alive && trunk.Tipped <= 0)
+        {
+            // A written head, where it holds, still nods with the breath and wanders a little (DESIGN.md 153), on top of its words.
+            double yaw = 0.08 * Wave(t, _wander, 0.3), pitch = 0.025 * Wave(t, _breath, 0.25);
+            gaze = (gaze + (faceLeft * yaw + Vec3.Up * pitch) * WrittenLife).Normalized();
         }
         // No further round on the chest than a neck turns; the eyes look the rest (EyesAside).
         // (Not on a body tipped onto the floor, whose chest's up lies along it: there is no side to side to measure.)
