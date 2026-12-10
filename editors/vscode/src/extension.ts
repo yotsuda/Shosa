@@ -64,7 +64,25 @@ let panel: vscode.WebviewPanel | undefined;
 let panelUri: string | undefined;
 const clips = new Map<string, ClipMessage>();
 
-export async function activate(context: vscode.ExtensionContext): Promise<void> {
+/**
+ * What the extension gives other extensions (`vscode.extensions.getExtension('yotsuda.shosa').activate()`, DESIGN.md 152).
+ * Bamen's preview dresses its characters with Shosa's own part (src/preview/library.js), so what Shosa mends reaches it;
+ * a page loads `charactersScript` (after putting its three.js in globalThis.ShosaCharactersDeps) when it knows
+ * `charactersVersion`, and keeps its own copy otherwise. `shosa` is the compiler the package carries, if it does.
+ */
+export interface ShosaApi {
+  charactersVersion: number;
+  charactersScript: vscode.Uri;
+  shosa: string | undefined;
+}
+
+export async function activate(context: vscode.ExtensionContext): Promise<ShosaApi> {
+  const shosaProgram = path.join(context.extensionPath, 'server', process.platform === 'win32' ? 'shosa.exe' : 'shosa');
+  const api: ShosaApi = {
+    charactersVersion: 1,
+    charactersScript: vscode.Uri.joinPath(context.extensionUri, 'dist', 'characters.js'),
+    shosa: fs.existsSync(shosaProgram) ? shosaProgram : undefined,
+  };
   const performed = vscode.window.createTextEditorDecorationType({
     backgroundColor: new vscode.ThemeColor('editor.findMatchHighlightBackground'),
     borderRadius: '3px',
@@ -117,7 +135,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   if (!server) {
     void vscode.window.showErrorMessage(
       'Shosa: the language server was not found. Build it with "dotnet build", or set shosa.developer.languageServer.');
-    return;
+    return api;
   }
 
   // Songs are read by Lily#'s lysc (DESIGN.md 92): the one the Lily# extension names, handed to the server and
@@ -497,6 +515,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       show(editor.document.uri.toString());
     }
   }));
+  return api;
 }
 
 export async function deactivate(): Promise<void> {

@@ -14,6 +14,31 @@ const extension = await build({
   metafile: true,
 });
 
+// The characters as a part of another program's page (DESIGN.md 152): src/preview/library.js, one script setting
+// globalThis.ShosaCharacters. three.js, its GLTF loader and three-vrm are the page's own, taken from
+// globalThis.ShosaCharactersDeps (set before the script is loaded): two copies of three.js in one scene do not mix.
+const fromPage = {
+  name: 'from-page',
+  setup(b) {
+    const deps = { 'three': 'three', 'three/examples/jsm/loaders/GLTFLoader.js': 'GLTFLoader', '@pixiv/three-vrm': 'vrm' };
+    b.onResolve({ filter: /^(three|three\/examples\/jsm\/loaders\/GLTFLoader\.js|@pixiv\/three-vrm)$/ }, args => ({ path: deps[args.path], namespace: 'from-page' }));
+    b.onLoad({ filter: /.*/, namespace: 'from-page' }, args => ({
+      contents: `const d = globalThis.ShosaCharactersDeps; if (!d || !d[${JSON.stringify(args.path)}]) throw new Error('ShosaCharactersDeps.${args.path} is not set: set it before loading Shosa characters'); module.exports = d[${JSON.stringify(args.path)}];`,
+      loader: 'js',
+    }));
+  },
+};
+await build({
+  entryPoints: ['src/preview/library.js'],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  globalName: 'ShosaCharacters',
+  outfile: 'dist/characters.js',
+  minify: true,
+  plugins: [fromPage],
+});
+
 // What VS Code runs once when the extension is uninstalled (package.json's `vscode:uninstall`): Node alone, no `vscode`.
 await build({
   entryPoints: ['src/uninstall.ts'],

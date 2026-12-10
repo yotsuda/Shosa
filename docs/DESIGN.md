@@ -8296,3 +8296,13 @@ line { arms { neighbor.hand:2 then:2 neighbor.hand.high:2 then:2 down:2 } }
 - **確かめた**: 2 m 離れて正面を向く二人。ann だけ `go.b` → ben の手前 0.90 m、左へ 90° 回って向き合う。二人とも → 0.55 m ずつ歩いて真ん中で出会う。着いた後の `b.hand` で握手 (手首 15 cm、150 節の形)。試験 `GoToTests` 4 件 (向き合う・真ん中で出会う・括弧の距離と握手・誤り 3 つ)、試験 776 件。文法書の「Formations」と「言えないこと」。
 - **まだ**: 横に並ぶ形 (手をつなぐ: `.beside`) は無い。相手が歩いている途中の追いかけは「歩きの終わりの相手の場所」へ一直線 (途中で曲がらない)。三人以上が互いを指す輪は 2 回目の計算でも合わないことがある。
 
+
+## 152. キャラクターを着せる部品を Bamen に貸す (2026-12-10)
+
+- **なぜ**：Bamen の動画で握手の手がめり込んだ。Bamen のプレビューは 2026-11-23 に写した Shosa のプレビューで、その後に入った手を寄せる (`join.js`)・表情・指・頭に触れる・目の向きが届いていなかった。ソルバーの直しはクリップで届くが、体格の違うキャラクターの手を合わせるのはプレビューの仕事。ユーザー：写すのは仕組みとしてよくない、Bamen から Shosa を呼ぶ形に。Shosa がなくても Bamen だけで動くのが理想。
+- **形**：Shosa が Lily# の音を借りるのと同じ「あれば使う、なければ控え」。
+  - `src/preview/library.js` が入口 (`createCharacters`、`createJuggle`、`version`)。`build.mjs` が `dist/characters.js` (1 本、`globalThis.ShosaCharacters`) に束ねる。three.js・GLTF ローダー・three-vrm は入れず、読むページが `globalThis.ShosaCharactersDeps` に自分のを置く (1 つの場面に three.js が 2 つあると混ざらない)。60 KB。
+  - 拡張の `activate` が API を返す：`charactersVersion` (今 1)、`charactersScript` (その Uri)、`shosa` (同梱のコンパイラー)。呼び方 (`createCharacters` が返すものの関数の並び) を変えたら版を上げる。中身の直しは版を変えない。
+  - Bamen はこの部品を読み、版が違うか Shosa がなければ自分の控え (Bamen の `tools\sync-shosa-preview.ps1` が Shosa の源から作る生成物) で描く (Bamen の DESIGN.md 3.2.3)。
+- 試験：`test/library.test.mjs` (three.js が中に無い、ページの three.js で 2 つの作り手が出る、無ければ何を置くか言う)。
+

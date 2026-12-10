@@ -6,6 +6,11 @@
 - ★ **開始時に `C:\MyProj\Bamen\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
 - ★ **次の大きな仕事：依頼 3「書いた振りを、手で付けた踊りのように見せる」(2026-12-10、`open`)**。オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Bamen\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Bamen が撮り直してオーナーに見せる)。
 
+## Bamen はキャラクターを Shosa の部品で描く (2026-12-10、DESIGN.md 152)
+
+- Bamen の動画の握手がめり込む原因は、Bamen のプレビューが 11-23 の写しで `join.js` などが無かったこと。Shosa の拡張が `dist/characters.js` と API (`charactersVersion` 1、`charactersScript`) を出し、Bamen のプレビューはそれを読む。無ければ Bamen の控え (`tools\sync-shosa-preview.ps1` で作り直す)。**`src/preview` の characters・join・face・hands・touch・juggle・mic・arms・clearance の呼び方を変えたら `library.js` の版を上げ、Bamen の `shosaparts.js` の `KNOWN` と合わせる**。中身の直しは Shosa を入れ直すだけで Bamen に届く。
+- 両方の拡張を入れ直した。**ユーザーの目はまだ**: Bamen で `Zunda-to-Metan-no-Jikoshokai` を撮り直して握手を見る。
+
 ## 文法書の整理と、腕は頭を通らない (2026-12-08、DESIGN.md 145・146)
 
 - **文法書** (`GrammarDoc.cs`): 2198 行・17.0 万字 → 約 1550 行・11 万字。規則と診断コードは全部残し、重複・理由・経緯・見た目の説明を削った。見出しは全部残した。例 15 個は全部診断なし。書き手の試験 (サブエージェントが文法書だけで 3 本) は 3 本とも最初の `check` で診断なし。指摘のうち落としていた規則 3 つを戻した。残りの指摘は DESIGN.md 145 の最後。
