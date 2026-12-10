@@ -256,6 +256,13 @@ public sealed class ClipFigure
     [System.Text.Json.Serialization.JsonIgnore]
     public List<float[]>? Face { get; set; }
 
+    /// <summary>
+    /// For a figure with a <see cref="Model"/>: where the eyes look aside from where the face looks, one number per frame, in
+    /// degrees to the dancer's left — the turn the neck does not take (DESIGN.md 149). Null when the eyes never leave the face.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<float>? Eyes { get; set; }
+
     /// <summary><see cref="Face"/> in the JSON, for a figure with a <see cref="Model"/> only: sticks have no face.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("face")]
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

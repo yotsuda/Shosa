@@ -1345,15 +1345,33 @@ public class MotionTests
     }
 
     [Fact]
+    public void A_head_sent_further_round_than_a_neck_turns_stops_short_and_a_character_looks_the_rest_with_its_eyes()
+    {
+        // DESIGN.md 149: Zundamon looking at Metan beside her turned her head 90 degrees on square shoulders.
+        var clip = ShosaCompilation.Compile(Samples.Solo("    head { fwd:2 left:2 }", "", "").Replace("humanoid on", "humanoid \"girl.vrm\" on")).Clip;
+        var figure = clip.Figures[0];
+        Assert.NotNull(figure.Eyes);
+        int frame = clip.FrameOfBeat(3.5);
+        // The head goes some 55 degrees round, and the eyes the other 35 (to the dancer's left, positive).
+        Assert.InRange(figure.Eyes![frame], 33, 37);
+        Assert.Equal(0, figure.Eyes[clip.FrameOfBeat(0)], 1);
+        // A figure drawn as sticks has no eyes to turn.
+        Assert.Null(ShosaCompilation.Compile(Samples.Solo("    head { fwd:2 left:2 }")).Clip.Figures[0].Eyes);
+    }
+
+    [Fact]
     public void Check_says_how_the_body_is_turned_at_a_moment_from_the_way_the_feet_face()
     {
         // How far the elbows and knees are bent comes after: another test reads it.
         string Line(string tracks, params (double, bool)[] moments) =>
             Shosa.Core.Output.CheckReport.At(Compile(Samples.Solo(tracks, "tempo 120\ntime 4/4\n")), moments).Single().Split("; bent:")[0];
 
-        // The numbers written are the numbers read.
-        Assert.Equal("  score at beat 2 = 1 s: hips 20° left, shoulders 45° left, face 30° right and 10° up",
-            Line("    hips { center left(20):3 }\n    shoulders { center left(45):3 }\n    head { fwd fwd.right(30).up(10):3 }", (2, false)));
+        // The numbers written are the numbers read (a face within what the neck turns on the chest: DESIGN.md 149).
+        Assert.Equal("  score at beat 2 = 1 s: hips 20° left, shoulders 45° left, face 10° left and 10° up",
+            Line("    hips { center left(20):3 }\n    shoulders { center left(45):3 }\n    head { fwd fwd.left(10).up(10):3 }", (2, false)));
+        // Further round on the chest than a neck turns, the face stops short: the eyes look the rest.
+        Assert.Equal("  score at beat 2 = 1 s: hips 0°, shoulders 0°, face 55° left",
+            Line("    head { fwd left:3 }", (2, false)).Replace("54.9°", "55°").Replace("55.0°", "55°"));
         // In seconds, and against each other: the hips to the right under shoulders to the left.
         Assert.Equal("  score at beat 2 = 1 s: hips 20° right, shoulders 10° left, face 0°",
             Line("    hips { center right(20):3 }\n    shoulders { center left(10):3 }", (1, true)));
@@ -1364,8 +1382,10 @@ public class MotionTests
         // Over a lean too, the shoulders are where they are seen from above (the chest turns 49° on
         // the hips for 45 on the floor); and a face looking steeply down over them (40° below the chest's own fwd): the line of the
         // ears says the few degrees the head is turned (the nose on the floor said 9).
-        // (The head sits square on a chest that is turned and leaning: its eyes are 2° off level.)
-        Assert.Equal("  score at beat 4 = 2 s: hips 40° right, shoulders 85° right, face 3.5° left and 69.9° down, tilted 2° right",
+        // (The head sits square on a chest that is turned and leaning: its eyes are off level. And it turns no further on the
+        // chest than a neck turns (DESIGN.md 149): with the shoulders 85° round, the face is drawn 27° their way, and the eyes
+        // look the rest of the way down to the ball.)
+        Assert.Equal("  score at beat 4 = 2 s: hips 40° right, shoulders 85° right, face 27.2° right and 62.4° down, tilted 14.8° left",
             Line("    torso { up.fwd(30):4 }\n    head { fwd.down(40).body:4 }\n    hips { center:2 right(40):2 }\n    shoulders { center:2 right(85):2 }", (4, false)));
     }
 

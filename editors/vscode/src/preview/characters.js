@@ -752,12 +752,21 @@ export function createCharacters(scene, changed) {
             vrm.scene.updateMatrixWorld(true);
             target = highestTop(entry.track, data.juggle.flights, frame / clip.fps, vrm.lookAt.getLookAtWorldPosition(new THREE.Vector3()).y);
           }
+          // The eyes looking the rest of the way where the neck turns no further (DESIGN.md 149): degrees to the
+          // character's left, which is three-vrm's yaw (atan2 of x over z in the head's frame, +x the character's left).
+          const eyes = data.eyes;
+          const e0 = eyes && eyes.length ? eyes[Math.min(eyes.length - 1, f0)] : 0;
+          const aside = eyes && eyes.length ? e0 + (eyes[Math.min(eyes.length - 1, f0 + 1)] - e0) * k : 0;
           if (target) {
             vrm.lookAt.lookAt(target.at);
             vrm.lookAt.yaw *= target.share;
             // Never below ahead (the user). three-vrm's pitch is down positive.
             vrm.lookAt.pitch = Math.min(0, vrm.lookAt.pitch) * target.share;
             entry.lookTarget = target.at;
+            entry.looking = true;
+          } else if (Math.abs(aside) > 0.05) {
+            vrm.lookAt.yaw = aside;
+            vrm.lookAt.pitch = 0;
             entry.looking = true;
           } else if (entry.looking) {
             vrm.lookAt.reset();

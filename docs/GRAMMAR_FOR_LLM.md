@@ -960,6 +960,10 @@ hips      { center:4 left(15):4 }                     // the hips 15° left on b
   in the room**; one that says `.body` goes round with the chest. A hand on the `hip` or `belly` goes
   with the hips. The feet, the legs and **the head do not turn**: the face looks where the `head`
   row says (to look over the shoulder, turn the head too: `head { fwd.left(60) }`).
+- **A head turns on the chest no further than a neck does**: as written up to 40°, then less and
+  less, never past about 55°. Sent further (`head { left }` over square shoulders, `ROLE.head` of
+  a dancer beside), the face stops short and a character's eyes look the rest of the way. To face
+  further round, turn the shoulders too: `shoulders { left(40) }` with `head { left }`.
 - They move as a gesture does (`@sharp` for the snap of a punch). A row nobody wrote is `center`. A
   turn is kept until a word changes it, across sections too.
 - In a pose it is the stance's own; a move that turns comes back with the pose's name in the same row

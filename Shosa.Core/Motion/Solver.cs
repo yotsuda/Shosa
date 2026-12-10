@@ -423,6 +423,12 @@ public static class Solver
                 clipFigure.Mouth = Mouth.Frames(sung, secondsOfFrame, clip.SecondsAt);
             // The face (DESIGN.md 131): its row's looks, and the eyes blinking by themselves as the rest of a body at rest moves.
             clipFigure.Face = Face.Frames(dancer.Tracks.GetValueOrDefault(Channels.Face), secondsOfFrame, clip.SecondsAt, dancer.Id, LifeOn, totalSeconds, ir.Loop);
+            // The eyes, where the neck does not turn as far as the head is sent (DESIGN.md 149): for a character, which has eyes.
+            if (dancer.Model is not null)
+            {
+                var eyes = beatOfFrame.Select(b => (float)Math.Round(solver.EyesAside(b), 1)).ToList();
+                clipFigure.Eyes = eyes.Any(e => e != 0) ? eyes : null;
+            }
             // A mic in a hand (DESIGN.md 117): how far it is up at the mouth, for the preview to draw it.
             if (dancer.Mic is { } micHand)
                 clipFigure.Mic = new ClipMic(micHand, beatOfFrame.Select(b => (float)Math.Round(solver.MicUp(b), 3)).ToList());
@@ -4662,6 +4668,50 @@ internal sealed class FigureSolver
     /// <summary>How far a face goes up from square on its neck (the head back) and down (the chin to the chest), radians.</summary>
     private const double HeadBackLimit = 70 * Math.PI / 180, HeadDownLimit = 75 * Math.PI / 180;
 
+    /// <summary>How far a head turns on the chest, side to side (DESIGN.md 149): as written up to HeadTurnFree, then less and
+    /// less, never past HeadTurnMost; the eyes look the rest of the way.</summary>
+    private const double HeadTurnFree = 40 * Math.PI / 180, HeadTurnMost = 55 * Math.PI / 180;
+
+    /// <summary>
+    /// A gaze turned no further on the chest than a neck turns (DESIGN.md 149), and the rest, which the eyes look (radians,
+    /// to the dancer's left positive). Zundamon looking at Metan beside her turned her head 90 degrees on square shoulders,
+    /// which no neck does (the user): a head goes some 50 degrees round, and the eyes, or the shoulders, take the rest. The
+    /// turn is measured on the chest's own frame, so shoulders written round (`shoulders { left(40) }`) let the head look
+    /// that much further. Up to HeadTurnFree it is as written; beyond, it comes ever closer to HeadTurnMost.
+    /// </summary>
+    private static (Vec3 Gaze, double Eyes) HeldTurn(Vec3 gaze, Vec3 up, Vec3 left, Vec3 fwd)
+    {
+        double along = gaze.Dot(up);
+        var level = gaze - up * along;
+        if (level.Length < 1e-6)
+            return (gaze, 0);
+        double yaw = Math.Atan2(level.Dot(left), level.Dot(fwd)), size = Math.Abs(yaw);
+        if (size <= HeadTurnFree)
+            return (gaze, 0);
+        double span = HeadTurnMost - HeadTurnFree;
+        // Sent round toward behind (a figure turning under a head that keeps looking one way), the head goes back to the
+        // chest's way as it comes to straight behind, where left and right meet: held at HeadTurnMost on one side and on
+        // the other, it whipped across in a frame (break-set: the head 112 degrees). From 120 degrees to 180 it goes over.
+        double behind = Smooth(Math.Clamp((Math.PI - size) / (Math.PI / 3), 0, 1));
+        double held = Math.Sign(yaw) * (HeadTurnFree + span * Math.Tanh((size - HeadTurnFree) / span)) * behind;
+        var way = fwd * Math.Cos(held) + left * Math.Sin(held);
+        return ((way * level.Length + up * along).Normalized(), yaw - held);
+    }
+
+    /// <summary>
+    /// Where the eyes look, aside from where the face looks, at a moment: the turn the neck does not take (HeldTurn), in
+    /// degrees to the dancer's left. For the preview, which turns a character's eyes (DESIGN.md 149).
+    /// </summary>
+    public double EyesAside(double t)
+    {
+        t = Clamp(t);
+        var trunk = TrunkAt(t);
+        var c = trunk.C;
+        var gazeOf = new GazeOf(this, t, trunk.Head, Vec3.Up * c.Float, trunk.FaceLeft, trunk.Up, trunk.FaceFwd, c.Left, c.Fwd, trunk.Tipped);
+        var gaze = Chain<Vec3, GazeOf>(_head, t, ref gazeOf).Normalized();
+        return HeldTurn(gaze, trunk.Up, trunk.Left, trunk.Fwd).Eyes * 180 / Math.PI;
+    }
+
     private Vec3[] PoseCore(double t, out PoseProblems problems)
     {
         problems = default;
@@ -4686,6 +4736,10 @@ internal sealed class FigureSolver
             double yaw = 0.08 * Wave(t, _wander, 0.3), pitch = 0.025 * Wave(t, _breath, 0.25) + 0.07 * up;
             gaze = (gaze + faceLeft * yaw + Vec3.Up * pitch).Normalized();
         }
+        // No further round on the chest than a neck turns; the eyes look the rest (EyesAside).
+        // (Not on a body tipped onto the floor, whose chest's up lies along it: there is no side to side to measure.)
+        if (trunk.Tipped < 1)
+            gaze = Vec3.Slerp(gaze, HeldTurn(gaze, torsoUp, torsoLeft, torsoFwd).Gaze, 1 - trunk.Tipped);
         // Juggling, a ball thrown well above the head: the head tips back a little to follow it (the user; the eyes, which
         // the figure has not, follow the highest ball in the preview). Eased over a little time either side, so it does
         // not nod at every catch.
