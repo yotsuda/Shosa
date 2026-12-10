@@ -11,6 +11,9 @@ import { reach } from './mic.js';
 /** How far short of the place two hands share each wrist stays, as a share of its own arm: the palms are there, not the wrists. */
 const SHORT = 0.07;
 
+/** How far to its own side of a handshake's place each hand is put, metres: half a hand's thickness (DESIGN.md 150). */
+const HANDSHAKE_ASIDE = 0.025;
+
 /** How much a join has its hand there at a frame (between two frames, blended). */
 function weightAt(weight, frame) {
   if (!weight || !weight.length) return 0;
@@ -131,8 +134,26 @@ export function joinHands(entries, figures, frame) {
       // ended 0.17 m under the place, DESIGN.md 138), the nearest place both arms reach: the tall one's hand
       // comes down to the small one's, as a grown-up's does to a child's.
       const place = within(mine.w.clone().lerp(theirs.w, 0.5), mine, theirs);
-      bring(mine, place, want.w);
-      bring(theirs, place, back.w);
+      // A handshake (the hands of the same side, DESIGN.md 150): the palms side by side, each hand to its own side of the
+      // place by half a hand's thickness, across the line between the two bodies. (Kept from where the turns left them it
+      // was lost on characters of other proportions, and the hands went to the wrong sides.)
+      let mineAt = place, theirsAt = place;
+      if (want.side === want.their) {
+        const hips = vrm => vrm.humanoid.getNormalizedBoneNode('hips')?.getWorldPosition(new THREE.Vector3());
+        const a = hips(entries[want.i].vrm), b = hips(entries[want.j].vrm);
+        if (a && b) {
+          const line = b.sub(a).setY(0);
+          if (line.lengthSq() > 1e-8) {
+            line.normalize();
+            // A body's own left is up × its way forward: for mine forward is along the line, for theirs against it.
+            const left = new THREE.Vector3(0, 1, 0).cross(line), sign = want.side === 'left' ? 1 : -1;
+            mineAt = place.clone().addScaledVector(left, sign * HANDSHAKE_ASIDE);
+            theirsAt = place.clone().addScaledVector(left, -sign * HANDSHAKE_ASIDE);
+          }
+        }
+      }
+      bring(mine, mineAt, want.w);
+      bring(theirs, theirsAt, back.w);
     } else {
       bring(mine, theirs.w, want.w);
     }

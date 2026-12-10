@@ -504,7 +504,16 @@ public class DefinitionTests
         var clip = Clean(Pair + "section Greet {\n a { rightArm { b.hand:2 } head { b.head } }\n b { rightArm { a.hand:2 } }\n}\nform { Greet }\n").Clip;
 
         Assert.Equal(new[] { "ann", "ben" }, clip.Figures.Select(f => f.Id).ToArray());
-        Assert.True((At(clip, 2, Rig.RHand, 0) - At(clip, 2, Rig.RHand, 1)).Length < 0.01, "the right hands are in the same place");
+        // A handshake (DESIGN.md 150): the palms meet side by side, not the wrists in one place (the hands were in each
+        // other). Each wrist is back from the middle toward its own body, and to its own right.
+        Vec3 annHand = At(clip, 2, Rig.RHand, 0), benHand = At(clip, 2, Rig.RHand, 1);
+        Vec3 annChest = At(clip, 2, Rig.Chest, 0), benChest = At(clip, 2, Rig.Chest, 1);
+        var line = new Vec3(benChest.X - annChest.X, 0, benChest.Z - annChest.Z).Normalized();
+        var annRight = Vec3.Up.Cross(line) * -1;   // ann faces along the line; her left is up × it
+        var apart = benHand - annHand;
+        Assert.InRange(apart.Dot(line), 0.12, 0.16);
+        Assert.InRange(apart.Dot(annRight), -0.06, -0.04);   // ben's right hand is on ann's left of hers: each to its own right
+        Assert.True(Math.Abs(apart.Y) < 0.01, $"at one height: {apart}");
     }
 
     [Fact]

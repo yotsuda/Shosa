@@ -1325,6 +1325,10 @@ internal sealed class FigureSolver
             var here = WeightAt(t);
             return Chain<Vec3>(side == 1 ? _leftArm : _rightArm, t, seg =>
             {
+                // A handshake (`b.hand`, the same side, at a handshake's height: DESIGN.md 150): the palm faces the other's palm,
+                // across the clasp, in toward the dancer's own middle, not the other dancer: the hands lie side by side.
+                if (seg is { Kind: SegKinds.Reach, Part: "hand", Neighbor: false, Level: null } && Aim(seg, side).Other is not null)
+                    return left * -side;
                 if (seg is not { Kind: SegKinds.Reach } || Vocabulary.HandSide(seg.Part, side, seg.Neighbor) == 0)
                     return default;
                 if (Aim(seg, side).Other is not { } other)
@@ -4040,7 +4044,23 @@ internal sealed class FigureSolver
             // Lifted above the heads, the place leans as the two chests do: under a bow the joined hands go forward
             // with the backs, the arms in one line with them (upright over a bowed back they were bent back at the shoulder).
             var leans = asker.TrunkAt(t).C.TorsoUp + trunk.C.TorsoUp;
-            return Meeting(mine, theirs, level ?? (beside || held is { Neighbor: true } ? -1 : null), leans.Length > 1e-6 ? leans.Normalized() : null);
+            var met = Meeting(mine, theirs, level ?? (beside || held is { Neighbor: true } ? -1 : null), leans.Length > 1e-6 ? leans.Normalized() : null);
+            // A handshake (the hands of the same side, at the height of one: DESIGN.md 150): the two palms meet, side by side.
+            // Both wrists went to the one place, and the hands were in each other (the user, Zundamon's and Metan's). Each
+            // wrist stays back from it toward its own shoulder, as far as the middle of the palm is from the wrist, and to
+            // its own hand's side by half a hand's thickness: right hands each to their own right, palm to palm.
+            if (side == asking && held is not { Neighbor: true } && !beside && level is null)
+            {
+                var askerChest = asker.TrunkAt(t).Chest;
+                var toAsker = new Vec3(askerChest.X - trunk.Chest.X, 0, askerChest.Z - trunk.Chest.Z);   // along the line between the two chests
+                if (toAsker.Length > 1e-6)
+                {
+                    toAsker = toAsker.Normalized();
+                    var askerSide = Vec3.Up.Cross(toAsker) * -asking;   // the asker's own left is up × its way forward (-toAsker)
+                    met += toAsker * HandshakeWristBack + askerSide * HandshakeAside;
+                }
+            }
+            return met;
         }
         return Pose(t, out _)[side == 1 ? Rig.LHand : Rig.RHand];
     }
@@ -4080,6 +4100,9 @@ internal sealed class FigureSolver
 
     /// <summary>How far out from straight up the free arm of the end of a line is lifted with the joined hands (`neighbor.hand.high`, nobody on that side), radians.</summary>
     private const double FreeHandOut = 35 * Math.PI / 180;
+    /// <summary>A handshake's wrists (DESIGN.md 150): each this far back from where the palms meet (metres: the middle of a palm
+    /// from its wrist), and this far to its own hand's side (half a hand's thickness).</summary>
+    private const double HandshakeWristBack = 0.07, HandshakeAside = 0.025;
     /// <summary>A neighbour is within this of the dancer, metres, and no further before or behind than this many times as far to the side (60° off the side).</summary>
     private const double NeighborWithin = 2.5, NeighborOff = 1.75, NeighborAside = 0.25;
 

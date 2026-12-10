@@ -568,6 +568,8 @@ An arm or the head can take a place on ANOTHER dancer, by its role: `ROLE.PLACE`
   standing legs go through each other (a leg in the air is not checked).
 - Both reaching hands that say the same level meet there: `a { rightArm { b.hand.high } }` with
   `b { rightArm { a.hand.high } }` is a high five; `.mid` meets at shoulder height, `.low` beside the hips.
+- **A handshake** (`b.hand` with `a.hand`, no height) meets palm to palm, the two hands side by side:
+  each wrist a little back toward its own body and to its own side.
 - **Hand in hand.** `hand` is the hand of the SAME side (a handshake). Side by side, name the
   inner hand: `a { leftArm { b.rightHand.low:2 then:6 } }` with
   `b { rightArm { a.leftHand.low:2 then:6 } }` meet on beat 2 and stay joined through the `then`,
