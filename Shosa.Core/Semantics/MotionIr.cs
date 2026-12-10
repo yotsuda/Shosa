@@ -432,6 +432,12 @@ public sealed class Seg
     public double? ToX { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? ToZ { get; set; }
+    /// <summary>Go to a dancer (`go.b`, DESIGN.md 151): the dancer walked to, who is stood before, face to face; null: a place (ToX, ToZ).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? GoTo { get; set; }
+    /// <summary>Go to a dancer (`go.b(1.2m)`): metres between the two, the middles of their feet, on arriving.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? GoApart { get; set; }
     /// <summary>Go (`go.vee.front(0.5m)`): metres the way there bows toward the audience at its middle (negative: upstage), to pass someone; null: straight.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? Bow { get; set; }

@@ -297,8 +297,9 @@ internal static class Words
                     : Except(Vocabulary.JumpWords, before.Skip(1)),
                 "hop" or "leap" => Except(jumpWays, before.Skip(1)),
                 "shift" => before.Count == 1 ? Vocabulary.ShiftWords : [],
-                // To its place in a formation (DESIGN.md 132): the formation, then how the way there goes.
-                "go" => before.Count == 1 ? [.. formations, Home] : Except(Vocabulary.GoWords, before.Skip(2).Any(w => w is "front" or "back" or "right" or "left") ? [.. before.Skip(2), "front", "back", "right", "left"] : before.Skip(2)),
+                // To its place in a formation (DESIGN.md 132), or up to another dancer by its role (DESIGN.md 151): the
+                // formation or the role, then how the way there goes.
+                "go" => before.Count == 1 ? [.. formations, Home, .. figures] : Except(Vocabulary.GoWords, before.Skip(2).Any(w => w is "front" or "back" or "right" or "left") ? [.. before.Skip(2), "front", "back", "right", "left"] : before.Skip(2)),
                 "lift" or "land" => Except(jumpWays.Where(w => w.Name != "place"), before.Skip(1)),
                 // What carries the weight off the feet (DESIGN.md 128): where it is put from where the weight was.
                 var onto when Vocabulary.Has(Vocabulary.Bases, onto) => Except(jumpWays, before.Skip(1)),

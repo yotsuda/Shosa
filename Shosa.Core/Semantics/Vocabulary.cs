@@ -357,6 +357,9 @@ public static class Vocabulary
     /// <summary>The formation every file has: each dancer at its own `at` (`go.home`).</summary>
     public const string Home = "home";
 
+    /// <summary>How far apart two stand when one walks up to the other (`go.b`, DESIGN.md 151), metres between the middles of their feet: a handshake's distance.</summary>
+    public const double GoApart = 0.9;
+
     public static readonly Word[] ShiftWords =
     [
         new("left", "The weight over the left foot."),

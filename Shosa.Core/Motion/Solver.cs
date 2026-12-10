@@ -106,7 +106,9 @@ public static class Solver
             solvers[dancer.Id].Build();
         // Dancers who walk to their places (`go`, DESIGN.md 132) and would walk into someone go round: known only
         // now that everybody's way is, so they are built again with their ways bowed.
-        if (Passing(solvers) is { Count: > 0 } bows)
+        // (And dancers who walk up to another, `go.b`: where the other is was its `at` until it was built. DESIGN.md 151.)
+        var bows = Passing(solvers);
+        if (bows.Count > 0 || solvers.Values.Any(s => s.WalksUpTo))
         {
             foreach (var dancer in ir.Dancers)
                 solvers[dancer.Id] = new FigureSolver(dancer, ir, beatsPerFrame, id => solvers.GetValueOrDefault(id), () => solvers.Values) { Bows = bows };
@@ -1619,6 +1621,35 @@ internal sealed class FigureSolver
 
     public Vec3 WeightAt(double t) => _built ? new Vec3(_weightX.Eval(t), 0, _weightZ.Eval(t)) : _origin;
 
+    /// <summary>Whether this dancer walks up to <paramref name="id"/> (`go.a`) over any of the time from t0 to t1 (DESIGN.md 151).</summary>
+    private bool GoesTo(string id, double t0, double t1) =>
+        _dancer.Tracks.TryGetValue(Channels.Support, out var support)
+        && support.Any(s => s.Kind == SegKinds.Go && s.GoTo == id && s.T0 < t1 - 1e-9 && s.T1 > t0 + 1e-9);
+
+    /// <summary>
+    /// Where a walk up to another dancer (`go.b`, DESIGN.md 151) ends, and which way the walker then faces (yaw): before the
+    /// other dancer, `GoApart` between the middles of their feet, on the line from where the walker sets out, facing it.
+    /// The other is where it stands when the walk ends; if it walks up to this dancer at the same time (`go.a` beside
+    /// `go.b`), the two meet half-way between where they set out. (The other's place is its solution; built before this
+    /// one, it is known; else its `at`, and Solvers builds everyone again once everyone's ways are known.)
+    /// </summary>
+    private (Vec3 To, double Face) UpTo(Seg go, FigureSolver them, Vec3 from, double yaw)
+    {
+        double apart = go.GoApart ?? Vocabulary.GoApart;
+        bool both = them.GoesTo(_dancer.Id, go.T0, go.T1);
+        var there = both ? them.WeightAt(go.T0) : them.WeightAt(go.T1);
+        var line = new Vec3(there.X - from.X, 0, there.Z - from.Z);
+        var way = line.Length > 1e-6 ? line.Normalized() : Vec3.Forward(yaw);
+        var to = both ? (from + there) * 0.5 - way * (apart / 2) : there - way * apart;
+        return (new Vec3(to.X, 0, to.Z), Math.Atan2(way.X, way.Z));
+    }
+
+    /// <summary>Whether any dancer walks up to another (`go.b`): its place is known only once the other's way is.</summary>
+    /// <summary>A walk up to a dancer that ends turned by more than this (radians) is walked turned the way it goes, ending facing the dancer.</summary>
+    private const double GoTurnsTo = 10 * Math.PI / 180;
+
+    public bool WalksUpTo => _dancer.Tracks.TryGetValue(Channels.Support, out var support) && support.Any(s => s.Kind == SegKinds.Go && s.GoTo is not null);
+
     /// <summary>
     /// A channel's segments. A loop follows itself, so its row is laid out three times — the
     /// turn before, this one, the turn after — and only the middle one is looked at: whatever
@@ -1964,6 +1995,14 @@ internal sealed class FigureSolver
             var to = new Vec3(go.ToX ?? 0, 0, go.ToZ ?? 0);
             Vec3 fwd = Vec3.Forward(s.Yaw), leftward = Vec3.Left(s.Yaw);
             var from = (s.Left + s.Right) * 0.5;
+            // Up to a dancer (`go.b`, DESIGN.md 151): before it, face to face, and turned to it on arriving.
+            double endTurn = 0;
+            if (go.GoTo is { } who && _others(who) is { } them)
+            {
+                double face;
+                (to, face) = UpTo(go, them, from, s.Yaw);
+                endTurn = Math.IEEERemainder(face - s.Yaw, 2 * Math.PI);
+            }
             var travel = to - from;
             var bow = Bows is not null && Bows.TryGetValue(go, out var round) ? round : GoWritten(go, travel);
             Vec3 At(double u) => from + travel * u + bow * GoBow(u);
@@ -1971,7 +2010,7 @@ internal sealed class FigureSolver
             // Already made (the first word of a score: the formation it starts in), off the feet (the switch says so), or there.
             if (room <= 1e-9 || s.Base != Stand.Feet)
                 return [go];
-            if (travel.Length < 0.02 && stands)
+            if (travel.Length < 0.02 && stands && Math.Abs(endTurn) < 0.01)
                 return [];
             if (record && offset == 0)
                 Went.Add((go, go.T0, go.T1, from, to));
@@ -1988,7 +2027,7 @@ internal sealed class FigureSolver
                 double step = room / slots, lands = go.T0 + slot * step;
                 double lead = first ? Math.Min(step / 2, BinderRun.StepSeconds * perSecond) : Math.Min(step * BinderRun.WalkSwing, BinderRun.WalkSeconds * perSecond);
                 var sub = go.Clone();
-                (sub.ToX, sub.ToZ, sub.Bow, sub.BowAside, sub.Steps) = (null, null, null, null, null);
+                (sub.ToX, sub.ToZ, sub.Bow, sub.BowAside, sub.Steps, sub.GoTo, sub.GoApart) = (null, null, null, null, null, null, null);
                 (sub.T0, sub.T1, sub.At, sub.Until) = (lands - lead, lands, lands, lands + step);
                 (sub.Kind, sub.Foot, sub.Dx, sub.Dz, sub.TurnDeg, sub.Stance) = (SegKinds.Step, isLeft ? "left" : "right", dx, dz, turn * 180 / Math.PI, false);
                 return sub;
@@ -1999,7 +2038,7 @@ internal sealed class FigureSolver
             {
                 double step = room / slots;
                 var sub = go.Clone();
-                (sub.ToX, sub.ToZ, sub.Bow, sub.BowAside, sub.Steps) = (null, null, null, null, null);
+                (sub.ToX, sub.ToZ, sub.Bow, sub.BowAside, sub.Steps, sub.GoTo, sub.GoApart) = (null, null, null, null, null, null, null);
                 (sub.T0, sub.T1, sub.At, sub.Until) = (go.T1 - Math.Min(step * BinderRun.WalkSwing, BinderRun.WalkSeconds * perSecond), go.T1, go.T1, go.Until);
                 (sub.Kind, sub.Spread) = (SegKinds.Together, Rig.Stance);
                 return sub;
@@ -2066,7 +2105,8 @@ internal sealed class FigureSolver
                 // on it, a bowed way made it a step backward and round at once, and the shin turned 50 degrees in a frame).
                 const double Most = 100 * Math.PI / 180;
                 var yaws = new double[m + 1];
-                yaws[0] = yaws[m] = s.Yaw;
+                yaws[0] = s.Yaw;
+                yaws[m] = s.Yaw + endTurn;   // as it faced, or turned to the dancer it walked up to
                 double before = 0;
                 for (int k = 1; k < m; k++)
                 {
@@ -2075,9 +2115,10 @@ internal sealed class FigureSolver
                     double turned = Math.IEEERemainder(Math.Atan2(way.X, way.Z) - s.Yaw, 2 * Math.PI);
                     if (k > 1 && Math.Abs(turned - before) > Math.PI)
                         turned -= 2 * Math.PI * Math.Sign(turned - before);   // round the same way as the step before
-                    double most = Most * Math.Min(k, m - k);
+                    // No more than Most a step from the way it set out, nor from the way it will stand.
+                    double lo = Math.Max(-Most * k, endTurn - Most * (m - k)), hi = Math.Min(Most * k, endTurn + Most * (m - k));
                     before = turned;
-                    yaws[k] = s.Yaw + Math.Clamp(turned, -most, most);
+                    yaws[k] = s.Yaw + (lo <= hi ? Math.Clamp(turned, lo, hi) : (lo + hi) / 2);
                 }
                 bool isLeft = comesSideways ? comes.Dot(leftward) > 0
                     : Math.Abs(yaws[1] - s.Yaw) > 0.05 ? yaws[1] > s.Yaw : s.On == 'L' ? false : s.On == 'R' || travel.Dot(leftward) > 0;
@@ -2110,11 +2151,16 @@ internal sealed class FigureSolver
             double stride = length / (beat - 1), reaches = Reaches(beat);
             // Near enough to walk facing so: no step longer than a foot is put from the other (backward, less), and
             // none of them quick unless they go straight ahead.
-            if (facing.Reach > GoReach || facing.Steps.Any(x => x.Dz < -GoBack) || (seconds < GoQuick && !(facing.Ahead && facing.Reach <= GoQuickReach)))
+            // Turned to a dancer on arriving (`go.b`): walked turned, which ends facing the way it will stand.
+            bool turns = Math.Abs(endTurn) > GoTurnsTo;
+            if (turns || facing.Reach > GoReach || facing.Steps.Any(x => x.Dz < -GoBack) || (seconds < GoQuick && !(facing.Ahead && facing.Reach <= GoQuickReach)))
             {
                 // Too far: turned the way it goes, a step a beat, or two a beat when those would be too long.
                 int quick = Math.Max(3, (int)Math.Round(room * 2));
                 int n = go.Steps ?? (Strides(beat) >= 2 && length / Whole(Strides(beat)) <= Reaches(beat) ? beat : quick);
+                // (A short way that is to end turned still needs two strides to turn in.)
+                for (int tries = 0; tries < 3 && turns && go.Steps is null && Turned(n) is null; tries++)
+                    n++;
                 if (Turned(n) is { } turned)
                     (walk, stride, reaches) = (turned, length / Whole(Strides(n)), Reaches(n));
             }
@@ -2197,6 +2243,13 @@ internal sealed class FigureSolver
                     // Already made (the first word of a score): the dancer stands on its place in the formation.
                     // (A `go` with time to walk in is its steps: Walk.)
                     var to = new Vec3(seg.ToX ?? 0, 0, seg.ToZ ?? 0);
+                    // (Before a dancer, `go.b`: there, facing it.)
+                    if (seg.GoTo is { } who && _others(who) is { } them)
+                    {
+                        (to, var face) = UpTo(seg, them, (s.Left + s.Right) * 0.5, s.Yaw);
+                        s.Yaw = face;
+                        leftward = Vec3.Left(s.Yaw);
+                    }
                     var half = leftward * (Rig.Stance / 2);
                     current = null;
                     Move(true, new FootMove { T0 = t0, T1 = t0, From = s.Left, To = to + half, YawFrom = s.LeftYaw, YawTo = s.Yaw });

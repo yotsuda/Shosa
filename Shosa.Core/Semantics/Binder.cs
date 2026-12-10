@@ -765,6 +765,8 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
                 Error("SH1045", name.Span, name.Text == Vocabulary.Home
                     ? "'home' is the formation every file has (each dancer at its own `at`): a formation takes another name (line, vee, circle)."
                     : $"'{name.Text}' is a word of the language: a formation takes another name (line, vee, circle).");
+            else if (_figures.ContainsKey(name.Text))
+                Error("SH1045", name.Span, $"'{name.Text}' is a role: go.{name.Text} walks up to its dancer (DESIGN.md 151). A formation takes another name (line, vee, circle).");
             else if (!_formations.TryAdd(name.Text, places))
                 Error("SH1045", name.Span, $"A formation named '{name.Text}' is already written above.");
             foreach (var place in item.ChildNodes(SyntaxKind.FormationPlace))
@@ -3758,15 +3760,38 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
             case "go":
             {
                 // go.NAME: walk to this dancer's own place in the formation NAME, and stand there on the beat (DESIGN.md 132).
-                const string Form = "'go' names the formation to walk to: go.vee (formation vee { alice at -1 0  bob at 1 0 }), or go.home (each dancer's own `at`).";
-                if (rest.Count == 0 || parts[0].Bracket is not null || rest[0].Bracket is not null)
+                // go.ROLE (DESIGN.md 151): walk up to the dancer of that role and stand face to face with it.
+                const string Form = "'go' names where to walk to: a formation, go.vee (formation vee { alice at -1 0  bob at 1 0 }), go.home (each dancer's own `at`), or another dancer by its role, go.b (face to face with b, 0.9 m apart; go.b(1.2m)).";
+                bool toDancer = rest.Count > 0 && !_formations.ContainsKey(rest[0].Text) && rest[0].Text != Vocabulary.Home && _figures.ContainsKey(rest[0].Text);
+                if (rest.Count == 0 || parts[0].Bracket is not null || (rest[0].Bracket is not null && !toDancer))
                 {
                     Error("SH1012", (parts[0].Bracket ?? (rest.Count > 0 ? rest[0].Bracket : null))?.Span ?? head.Span, Form);
                     return null;
                 }
                 var named = rest[0];
-                (double X, double Z) to;
-                if (_formations.TryGetValue(named.Text, out var places))
+                (double X, double Z) to = default;
+                string? goTo = null;
+                double? goApart = null;
+                if (toDancer)
+                {
+                    if (OtherDancer(named.Word, ctx) is not { } other)
+                        return null;
+                    goTo = other;
+                    goApart = Vocabulary.GoApart;
+                    if (named.Bracket is not null)
+                    {
+                        string howFar = $"The bracket after the dancer is how far apart the two stand on arriving, in metres, 0.3 to 5: go.{named.Text}(1.2m).";
+                        if (Metres(named.Bracket, howFar) is not { } apart)
+                            return null;
+                        if (apart < 0.3 || apart > 5)
+                        {
+                            Error("SH1013", named.Bracket.Span, howFar);
+                            return null;
+                        }
+                        goApart = apart;
+                    }
+                }
+                else if (_formations.TryGetValue(named.Text, out var places))
                 {
                     if (ctx.Dancer == Nobody)
                         to = (0, 0);
@@ -3785,7 +3810,7 @@ internal sealed class BinderRun(SyntaxTree tree, string? scoreName, SongSource? 
                     Error("SH1045", named.Word.Span, $"No formation is named '{named.Text}'.{Hint(named.Text, _formations.Keys.Append(Vocabulary.Home))} {Form}");
                     return null;
                 }
-                var seg = new Seg { Kind = SegKinds.Go, ToX = to.X, ToZ = to.Z };
+                var seg = goTo is null ? new Seg { Kind = SegKinds.Go, ToX = to.X, ToZ = to.Z } : new Seg { Kind = SegKinds.Go, GoTo = goTo, GoApart = goApart };
                 foreach (var part in rest.Skip(1))
                 {
                     switch (part.Text)

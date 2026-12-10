@@ -247,7 +247,8 @@ public class LanguageServerTests
         Assert.Equal(new[] { "at" }, session.Complete("formation vee { ann "));
         Assert.Empty(session.Complete("formation vee { ann at "));
         Assert.Contains("go", session.Complete("steps { "));
-        Assert.Equal(new[] { "vee", "line", "home" }, session.Complete("stand:4 go."));
+        // (And the roles: up to another dancer, go.b, DESIGN.md 151.)
+        Assert.Equal(new[] { "vee", "line", "home", "a" }, session.Complete("stand:4 go."));
         Assert.Equal(new[] { "front", "back", "right", "left", "steps" }, session.Complete("4 go.vee."));
         Assert.Equal(new[] { "steps" }, session.Complete("go.vee.front."));
         Assert.Contains("ann at 0 1", session.Hover("vee:4"));

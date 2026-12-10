@@ -1173,7 +1173,7 @@ public static class GrammarDoc
             ## Formations: `formation` and `go`
 
             A **formation**, written once at the top level, says where each dancer stands; a dancer walks to its
-            own place with one word of `steps`: `go.NAME`.
+            own place with one word of `steps`: `go.NAME`. The same word walks up to another dancer: `go.ROLE`.
 
             ```shosa
             role lead
@@ -1211,6 +1211,13 @@ public static class GrammarDoc
               written is left as written. Where two still meet: SH2007.
             - As a row's FIRST word it is already made: the score begins with the dancer on that place.
             - It needs the weight on the feet (SH2025) and takes no `@turn`.
+            - **`go.ROLE`: up to another dancer**, by its role (danced by one dancer, SH1021): `go.b` walks up
+              to b and stands face to face with it, 0.9 m between the middles of their feet (a handshake's
+              distance; `go.b(1.2m)`, 0.3 to 5), turned to it on arriving. b is where it stands when the walk
+              ends; two who walk up to each other at once (`go.b` and `go.a`) meet half-way. The words after the
+              name are as above (`go.b.left(0.5m)`, `steps(8)`). Then `b.hand` is in reach: a handshake is
+              `steps { go.b:4 | then:4 | }` with `rightArm { down:4 | down:2 b.hand:2 | }`. A formation cannot
+              take a role's name (SH1045).
 
             """.ReplaceLineEndings("\n"));
 
@@ -1352,8 +1359,8 @@ public static class GrammarDoc
             - "As far as it goes" (write the limit), a place on the other dancer's face, the path of an elbow in a hook.
             - Holding an object but a mic. Contact other than a hand at a place (an arm round a waist, linked
               elbows: put the hand on the `shoulder`).
-            - Walking up to another dancer or a thing: a dancer walks by name only to its place in a formation;
-              other ways are steps written and counted.
+            - Walking up to a thing (a door, a chair): a dancer walks by name to its place in a formation or up to
+              another dancer (`go.b`); other ways are steps written and counted.
             - Weight on an elbow, a forearm, a shoulder alone or a hip; leaning on a chair; crossed legs.
             - A change of tempo or time in the middle of a section (a dance to a song follows its song).
             - A toe at a place on the other leg other than its ankle, shin, knee, thigh; a hand on the other
