@@ -4,7 +4,16 @@
 リポジトリは `C:\MyProj\Shosa`。このファイルは 2026-11-20 まで根の `CLAUDE.md` だった (ユーザー: ほかのプロジェクトと同じく `docs/HANDOFF.md` に)。
 下のパスはリポジトリの根から。
 - ★ **開始時に `C:\MyProj\Bamen\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
-- ★ **次の大きな仕事：依頼 3「書いた振りを、手で付けた踊りのように見せる」(2026-12-10、`open`)**。オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Bamen\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Bamen が撮り直してオーナーに見せる)。
+- ★ **依頼 3「書いた振りを、手で付けた踊りのように見せる」は `fixed 8d1a18e` にした (2026-12-11、下の節)**。もとの依頼の要約: オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Bamen\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Bamen が撮り直してオーナーに見せる)。
+
+## 手で付けた踊りのように: 予備動作・行き過ぎ・根本が先、書いた段も息をする、`life N%` (2026-12-11、DESIGN.md 153、`8d1a18e`)
+
+- Bamen の依頼 3 を入れた。何も書かなくても既定で入る。`Motion\Follow.cs` (新しいファイル、`FigureSolver` は `partial`): `Pose(t)` が PoseCore の姿勢の前後 ±0.5 秒 (コマ 35 個) から、予備動作と行き過ぎ (加速度を読む重み、遅い動きにはほとんど効かず `@sharp` に一番効く)、肘が手より先、腰が横へ運ぶと胸が遅れる、を足す。手が体の場所・相手の手・マイク・座って腿にある間は動かさない。脚・腰・足は変えない。ほかに、腕の語の繰り返しを毎回数度ずつ変える (`Varied`、ハッシュ、乱数なし)、方向で送る腕の肘を 12° 曲げたまま (`StraightArm`)、書いた `torso`・`head` も 0.6 倍で息をする (`Solver.cs` の `WrittenLife`。94.1 の「書いた段は変えない」を変えた)。
+- **`life N%`** (一番上の行): 0〜200%、既定 100%、`life 0%` は書いた通りだけ (まばたきも無し)。補完・hover・色付け・文法書 (「A body moves as a person's does」) に足し、`docs\GRAMMAR_FOR_LLM.md` を作り直した。CHANGELOG の Unreleased にも。
+- **速さの警告 SH2003 は書いた通りの姿勢で測る** (`Posed.Written`)。手持ちの譜 472 本と自己紹介の譜で診断の差 0。試験 783 件 (`FollowTests` 7 つ、`LifeTests` 1 つ書き換え、座る試験は `Solver.Follow(false)` で語を測る)、拡張 55 件。解く時間は大きな譜で +16%。
+- 測る道具は `out\follow\` (git に入らない): `probe.cs FILE JOINT FROM TO` (追従のある・なしで関節の道)、`diags.cs FILES…` (診断の差と時間)、`bend.cs`。`dotnet run out\follow\probe.cs -- …` で動く。
+- 拡張は入れ直した (Reload Window)。Bamen の `REQUESTS.md` の 3 の行は `fixed 8d1a18e` に書き換えた (**Bamen のリポジトリにはコミットしていない**: 前の 1・2 と同じく Bamen 側が確かめて `done` にしてコミットする)。
+- **ユーザーの目はまだ**: Bamen が自己紹介を撮り直して見せる。見て強すぎ・弱すぎなら `Follow.cs` の頭の数 (Snap・Spread・SwayLean・VaryMost・SoftElbow) と `WrittenLife` を動かす。**入れていない候補**: 骨盤の傾き (立つ脚の腰が上がる)、拍ごとの自動の上下 (groove)、指の力の抜け、手首の遅れ。オーナーが見た結果で次を決める。
 
 ## Bamen はキャラクターを Shosa の部品で描く (2026-12-10、DESIGN.md 152)
 
