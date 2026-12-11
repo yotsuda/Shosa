@@ -8330,3 +8330,12 @@ line { arms { neighbor.hand:2 then:2 neighbor.hand.high:2 then:2 down:2 } }
 - **入れていないもの** (依頼の候補のうち)：骨盤の傾き (立つ脚の側の腰が上がるコントラポスト: 脚の IK を触る。今は腰の高さを左右そろえている)、拍ごとの自動の上下 (groove: 書き手の `height` と重なる。入れるなら `life` の一部として相談)、指の力の抜け (プレビューの手の形)、手首の遅れ。どれも次の候補。
 - **ユーザーの目はまだ**：Hanamichi が自己紹介を撮り直してオーナーに見せる (REQUESTS.md の 3)。気になる所が出たら、Snap・Spread・SwayLean・VaryMost・SoftElbow・WrittenLife の数を動かす (`Follow.cs` の頭と `Solver.cs` の `WrittenLife`)。
 
+## 154. `shoulder.across` が反対の肩へ行かなかった (2026-12-11)
+
+ユーザー (Hanamichi の自己紹介の譜 174〜177 行、めたんの `shoulder.across:4@sharp` を見て): 「両腕を交差させるが、腕がめり込んで見える」。
+
+- **原因は名前**: 77 節 (B3) で `across.shoulder` を `shoulder.across` に改めたとき、バインダーは新しい名前で `Seg.Anchor` を作るのに、求解器の場所の表 (`ArmOf.Offset`) は古い名前のままだった。`shoulder.across` は表のどれにも当たらず、決まりの「自分の肩の少し上・前」に落ち、両手が自分の肩へ上がってあごの下でぶつかり、手首どうしが突き抜けていた (キャラクターで撮って見た)。試験もライブラリも `shoulder.across` を使っていなかったので気づかなかった。
+- **直した**: 表の名前を `shoulder.across` に。場所も作り直した。古い場所 (肩の高さ、胸の 9 cm 前) では、名前を直しても手が顔の前に立った。いまは手首を胸の前の低い所 (背骨の上端から 17 cm 下・13 cm 前、真ん中から反対側へ肩幅の半分の 0.5 倍) に置き、手がその肩に乗る。**右の前腕を 5 cm 前に重ねる** (`AcrossShoulderOnTop`): 同じ深さだと組んだ両腕が互いを通る。**肘は下・少し前へ送る** (ぶら下がった腕の極では肘が肩の高さに張り出した)。数は `Solver.cs` の `AcrossShoulderBelow`・`AcrossShoulderAhead`・`AcrossShoulderOnTop`。
+- 確かめた: キャラクター (めたん・ずんだもん) で `out\pv\run-shots.ps1`、`out\cross\` (両腕・片腕、前と横、組みに行く途中とほどいた後)。両腕は胸の前で X に組まれ、手は反対の肩に乗り、腕どうしは通らない。試験 `TouchTests` に 1 つ (手が反対側にある、右の前腕が前、手が肩より下)。全部で 784 件。`shoulder.across` を使う譜は自己紹介の譜だけ (診断なし)。
+- **まだ**: ユーザーの目。プレビューの `touch` は胴の場所をまだ見ない (122 節の「まだ」) ので、胸の厚いキャラクターでは手の付き方が少し違いうる。
+

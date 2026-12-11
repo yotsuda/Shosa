@@ -1172,6 +1172,9 @@ internal sealed partial class FigureSolver
     private const double BreathSeconds = 3.6, SwaySeconds = 7.2;
     /// <summary>How much of a body's own small movements a row the dancer wrote has on top of its words (DESIGN.md 153).</summary>
     private const double WrittenLife = 0.6;
+    /// <summary>A hand on the other shoulder (`shoulder.across`, DESIGN.md 154): the wrist this far below the top of the
+    /// spine and ahead of it (metres), the right one this much further ahead, on top of the left.</summary>
+    private const double AcrossShoulderBelow = 0.17, AcrossShoulderAhead = 0.13, AcrossShoulderOnTop = 0.05;
     private double _breath, _sway, _wander, _phase, _lifeShare = 1;
     private bool _alive;
 
@@ -4479,7 +4482,11 @@ internal sealed partial class FigureSolver
                     "belly" => pelvis + torsoUp * 0.18
                         + (faceFwd * Math.Cos(c.Hips) + faceLeft * Math.Sin(c.Hips)) * 0.13
                         + (faceLeft * Math.Cos(c.Hips) - faceFwd * Math.Sin(c.Hips)) * (0.03 * side),
-                    "across.shoulder" => chest - torsoLeft * (Rig.ShoulderHalf * 0.8 * side) - torsoUp * Rig.ShoulderDrop + torsoFwd * 0.09,
+                    // The wrist low in front of the chest toward the other side, the hand up on that shoulder; the right
+                    // forearm on top, in front of the left, so that arms folded so cross and do not go through each other
+                    // (DESIGN.md 154. At the shoulder's height, on a character the hands stood up before the face).
+                    "shoulder.across" => chest - torsoLeft * (Rig.ShoulderHalf * 0.5 * side) - torsoUp * AcrossShoulderBelow
+                        + torsoFwd * (AcrossShoulderAhead + (side < 0 ? AcrossShoulderOnTop : 0)),
                     "clap" => chest + torsoFwd * 0.28 - torsoUp * 0.12 + torsoLeft * (0.025 * side),   // the wrists 5 cm apart: a hand is that thick (DESIGN.md 95)
                     // On the leg of its own side, wherever the leg is (DESIGN.md 127).
                     "thigh" => onThigh,
@@ -4577,6 +4584,9 @@ internal sealed partial class FigureSolver
             // A hand at the forehead holds its elbow out to the side (a salute), unless told otherwise.
             var sentTo = seg?.Pole is { } towards ? Frame(seg, towards)
                 : seg is { Kind: SegKinds.Anchor, Anchor: "forehead" } ? torsoLeft * side
+                // Arms folded on the chest hang their elbows down in front: sent out and back as a hanging arm's, they
+                // stood out at the shoulders' height and the hands stood up before the face.
+                : seg is { Kind: SegKinds.Anchor, Anchor: "shoulder.across" } ? torsoFwd * 0.3 - torsoUp
                 : Raised(offset, seg?.Kind == SegKinds.Reach ? ReachingElbowBack : RaisedElbowBack);
             return (offset, Across(sentTo, offset.Normalized()));
         }

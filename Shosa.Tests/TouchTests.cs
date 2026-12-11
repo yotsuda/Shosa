@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Shosa.Core;
+using Shosa.Core.Motion;
 
 namespace Shosa.Tests;
 
@@ -49,6 +50,26 @@ public class TouchTests
         Assert.All(both, t => Assert.Equal("chin", t.Place));
 
         Assert.Null(Compile("    arms { down:2 side.up(60).bent(130):2 }").Clip.Figures[0].Touch);
+    }
+
+    [Fact]
+    public void Arms_folded_put_each_hand_toward_the_other_shoulder_the_right_forearm_on_top()
+    {
+        // (The place was looked up by its old name, `across.shoulder`, and the hand went to its own shoulder: DESIGN.md 154.)
+        var c = Compile("    arms { down:2 shoulder.across:2 }");
+        Assert.Empty(c.Diagnostics);
+        int f = c.Clip.FrameOfBeat(3);
+        Vec3 J(int joint) => c.Clip.Figures[0].Joint(f, joint);
+        Vec3 l = J(Rig.LShoulder), r = J(Rig.RShoulder), middle = (l + r) * 0.5;
+        var left = (l - r).Normalized();
+        Assert.True((J(Rig.RHand) - middle).Dot(left) > 0.05, "the right hand is not over on the left");
+        Assert.True((J(Rig.LHand) - middle).Dot(left) < -0.05, "the left hand is not over on the right");
+        var ahead = Vec3.Up.Cross(left).Normalized();
+        if ((J(Rig.RHand) + J(Rig.LHand) - middle * 2).Dot(ahead) < 0)   // both hands are in front of the chest
+            ahead = -ahead;
+        Assert.True((J(Rig.RHand) - middle).Dot(ahead) > (J(Rig.LHand) - middle).Dot(ahead) + 0.03, "the right forearm is not in front");
+        // The hands below the shoulders: up at their height, on a character they stood before the face.
+        Assert.True(J(Rig.RHand).Y < middle.Y - 0.1 && J(Rig.LHand).Y < middle.Y - 0.1);
     }
 
     [Fact]
