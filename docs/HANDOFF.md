@@ -7,9 +7,10 @@
 - ★ **開始時に `C:\MyProj\Hanamichi\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Hanamichi (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Hanamichi に聞いている)。`open` は無い。2026-11-28: 1・2 とも Hanamichi が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Hanamichi が数える)。`open` は無い。
 - ★ **依頼 3「書いた振りを、手で付けた踊りのように見せる」は `fixed 8d1a18e` にした (2026-12-11、下の節)**。もとの依頼の要約: オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Hanamichi\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Hanamichi の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Hanamichi が撮り直してオーナーに見せる)。
 
-## `shoulder.across` が反対の肩へ行かなかった (2026-12-11、DESIGN.md 154)
+## 腕がめり込む: `shoulder.across` と、肩の狭いキャラクターの手拍子 (2026-12-11、DESIGN.md 154・155)
 
-- ユーザーが自己紹介の譜の 174 行あたり (めたんの腕組み) で「腕がめり込む」。求解器の場所の表が古い名前 `across.shoulder` のままで、`shoulder.across` は自分の肩へ行っていた。名前を直し、場所を胸の前の低い所に、右の前腕を前に重ね、肘を下へ送るようにした。キャラクターで撮って見た (`out\cross\`)。試験 784 件。**ユーザーの目はまだ** (拡張を入れ直して Reload Window)。
+- ユーザー「ずんだもんの両腕が交差してめり込む」。最初に 174 行 (めたんの腕組み) を見て、求解器の場所の表が古い名前 `across.shoulder` のままで `shoulder.across` が自分の肩へ行っていたのを見つけて直した (場所を胸の前の低い所に、右の前腕を前に、肘を下へ。DESIGN.md 154、`9778ba2`)。
+- ユーザーが言っていたのは**ずんだもんのソロの `clap:4` (162・164 行)** だった: 肩の狭いキャラクターで手首が入れ違い、プレビューの `meetOwnHands` (`join.js`) がそのまま広げて腕が X になっていた。並べる向きを人形の左右から取るようにした (DESIGN.md 155)。キャラクターで撮って見た (`out\cross\`、骨の向きは `out\cross\hands.cs`、撮影ページに `handDebug=1`)。試験 784 件・拡張 55 件。**ユーザーの目はまだ** (拡張を入れ直して Reload Window)。
 
 ## 手で付けた踊りのように: 予備動作・行き過ぎ・根本が先、書いた段も息をする、`life N%` (2026-12-11、DESIGN.md 153、`8d1a18e`)
 
