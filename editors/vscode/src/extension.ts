@@ -66,7 +66,7 @@ const clips = new Map<string, ClipMessage>();
 
 /**
  * What the extension gives other extensions (`vscode.extensions.getExtension('yotsuda.shosa').activate()`, DESIGN.md 152).
- * Bamen's preview dresses its characters with Shosa's own part (src/preview/library.js), so what Shosa mends reaches it;
+ * Hanamichi's preview dresses its characters with Shosa's own part (src/preview/library.js), so what Shosa mends reaches it;
  * a page loads `charactersScript` (after putting its three.js in globalThis.ShosaCharactersDeps) when it knows
  * `charactersVersion`, and keeps its own copy otherwise. `shosa` is the compiler the package carries, if it does.
  */
@@ -572,7 +572,7 @@ async function lyscOfLilySharp(): Promise<string | undefined> {
  * `lilysharp.playback.soundFont`, the font of the Lily# Sound Font extension, the operating
  * system's General MIDI bank. So a song sounds in the dance's preview as it does in its own.
  * Shosa has no setting of its own (the owner's decision 2026-11-26: one sound font setting for
- * Lily#, Shosa and Bamen, while there are few users): a song is read by Lily#, so where there is
+ * Lily#, Shosa and Hanamichi, while there are few users): a song is read by Lily#, so where there is
  * a song to play, Lily# and its setting are there.
  */
 function soundFontFile(): string | undefined {

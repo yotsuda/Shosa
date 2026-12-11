@@ -2,7 +2,7 @@ using Shosa.Core.Semantics;
 
 namespace Shosa.Core.Motion;
 
-// ---- A body that moves as a person moves (DESIGN.md 153, Bamen's request 3): what the words say, as a hand-animated
+// ---- A body that moves as a person moves (DESIGN.md 153, Hanamichi's request 3): what the words say, as a hand-animated
 // dance has it. Each part goes from word to word on its own eased way, and a body built of such ways moves as one
 // piece and stops dead at every beat. A person winds up a little the other way before a big movement (anticipation),
 // goes a little past where it stops and settles back (overshoot), and the root of a limb leads the end of it (the

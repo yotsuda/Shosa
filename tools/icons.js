@@ -1,4 +1,4 @@
-// The icons of the family — Lily#, Lily# Sound Font, Calamo, Cantoria, Orecchiante, Shosa, Bamen,
+// The icons of the family — Lily#, Lily# Sound Font, Calamo, Cantoria, Orecchiante, Shosa, Hanamichi,
 // Suonatore — from one recipe (owner's decisions 2026-11-14 and 2026-11-29, DESIGN.md 24.1):
 //
 //   - a 128x128 dark rounded tile (#2d2d30 -> #1e1e1e), one symbol of Emmentaler in one colour;
@@ -6,9 +6,9 @@
 //     which is too heavy in that cut and is taken from the standard one, emmentaler-20. Lily# sets two
 //     glyphs as LilyPond engraves them (a G clef and the F sharp of G major: "Lily", then "#");
 //   - eight hues 45 degrees apart, from 10, at one lightness and one strength (OKLCH 0.76, 0.13), so that
-//     no two read as the same colour and none falls on the muddy yellow-green: Shosa 10, Bamen 55,
+//     no two read as the same colour and none falls on the muddy yellow-green: Shosa 10, Hanamichi 55,
 //     Cantoria 100, Calamo 145, Orecchiante 190, Suonatore 235, Lily# 280, Sound Font 325 — a tool beside
-//     the one it reads (Bamen films Shosa's dance, Suonatore plays Lily#'s score);
+//     the one it reads (Hanamichi films Shosa's dance, Suonatore plays Lily#'s score);
 //   - the family is the tools that go from a Lily# score to song, dance and film (owner 2026-11-29): a
 //     language of another kind (a family tree, ...) gets a look of its own, not a symbol and a hue here.
 //
@@ -71,7 +71,7 @@ const sforzando = [['s'], ['f', glyphs.s.advanceWidth / 250]];
 
 const icons = [
   { name: 'Shosa', folder: 'Shosa/editors/vscode', hue: 10, d: set([['scripts.turn']], [84, 92], 20) },        // a turn: a word of the language, and a movement (the standard cut: 14 is too heavy)
-  { name: 'Bamen', folder: 'Bamen/editors/vscode', hue: 55, d: set([['noteheads.svaticana.linea.punctum.cavum']], [92, 92]) },     // a hollow square note between two lines: a stage, its curtain between the wings (owner 2026-12-09; the accordion's discant, a stage light, is kept for the next project)
+  { name: 'Hanamichi', folder: 'Hanamichi/editors/vscode', hue: 55, d: set([['noteheads.svaticana.linea.punctum.cavum']], [92, 92]) },     // a hollow square note between two lines: a stage, its curtain between the wings (owner 2026-12-09; the accordion's discant, a stage light, is kept for the next project)
   { name: 'Cantoria', folder: 'Cantoria/editors/vscode', hue: 100, d: set([['clefs.C']], [96, 96]) },
   { name: 'Calamo', folder: 'Calamo/extension', hue: 145, d: set([['scripts.ufermata']], [96, 96]) },      // a fermata: an eye, it reads the page
   { name: 'Orecchiante', folder: 'Orecchiante', hue: 190, d: set([['clefs.F']], [80, 86]), scale: 0.77 },    // an F clef: an ear, it plays by ear (scaled to 77% about the centre, owner 2026-12-01)

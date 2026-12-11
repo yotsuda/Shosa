@@ -3,23 +3,23 @@
 動きをテキストで書き、コンパイルして人形の動きにする言語。Lily# の動き版。
 リポジトリは `C:\MyProj\Shosa`。このファイルは 2026-11-20 まで根の `CLAUDE.md` だった (ユーザー: ほかのプロジェクトと同じく `docs/HANDOFF.md` に)。
 下のパスはリポジトリの根から。
-- ★ **2026-12-11：Bamen は Hanamichi (花道) に改名した** (拡張子 `.hana`、拡張 `yotsuda.hanamichi`、診断 `HMxxxx`、フォルダは `C:\MyProj\Hanamichi` になる。オーナーが動かすまでは `C:\MyProj\Bamen`)。Shosa の中の名前 (`tools/icons.js` の `name: 'Bamen'`・`folder: 'Bamen/editors/vscode'`、`extension.ts`・`library.js`・`Follow.cs` のコメント、文書) はこちらで直す。古い名前の別名は要らない (まだ出していない)。下の Bamen は Hanamichi と読む。
-- ★ **開始時に `C:\MyProj\Hanamichi\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Bamen (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Bamen に聞いている)。`open` は無い。2026-11-28: 1・2 とも Bamen が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Bamen が数える)。`open` は無い。
-- ★ **依頼 3「書いた振りを、手で付けた踊りのように見せる」は `fixed 8d1a18e` にした (2026-12-11、下の節)**。もとの依頼の要約: オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Bamen\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Bamen が撮り直してオーナーに見せる)。
+- ★ **2026-12-11：Bamen は Hanamichi (花道) に改名した** (拡張子 `.hana`、拡張 `yotsuda.hanamichi`、診断 `HMxxxx`、フォルダ `C:\MyProj\Hanamichi`)。Shosa と Lily# の中の古い名前 (`tools/icons.js`、コメント、文書) は Hanamichi のセッションが同じ日に直した。古い名前の別名は置かない。
+- ★ **開始時に `C:\MyProj\Hanamichi\docs\repro\REQUESTS.md` の `open` を見る** (2026-11-23〜)。Hanamichi (撮影の言語。`shosa clip` を読んでカメラを解く) からの依頼の 1 枚。使い方は Shosa → Lily# の `docs/repro/REQUESTS.md` と同じ (入れたら `fixed <commit>`、入れないなら `won't`、聞くなら `question`)。2026-11-25: 1 (座る) は `fixed f9ae160`、2 (曲がった道) は `question` (曲線は `@turn` の歩でもう書けた。「この点まで歩く」の語が要るかを Hanamichi に聞いている)。`open` は無い。2026-11-28: 1・2 とも Hanamichi が `done` にした (2 の答え: 行き先を言う語は要らない、行き先は部屋を持つ Hanamichi が数える)。`open` は無い。
+- ★ **依頼 3「書いた振りを、手で付けた踊りのように見せる」は `fixed 8d1a18e` にした (2026-12-11、下の節)**。もとの依頼の要約: オーナー：公式のめたん VRM の紹介動画 (たぶん MMD のモーション) は「Shosa の動きとは雲泥の違い」。オーナーは **Shosa の規則を作り込む道**を選んだ (モーションのデータの取り込みや機械学習はしない。言葉で書ける良さを残す)。候補：体重の移りと腰の乗り、根本が先で先が遅れるフォロースルー・行き過ぎ、予備動作、部位ごとに着く時刻をずらす・止まっていても揺れる、繰り返しで少し変える (種を決めて)、伸び切らない関節。何も書かなくても良くなるのが望み。詳細は `C:\MyProj\Hanamichi\docs\repro\shosa-requests-2026-12-10-natural-motion.md`。見る譜は Hanamichi の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa`。入れたら REQUESTS.md の行を `fixed <commit>` にする (Hanamichi が撮り直してオーナーに見せる)。
 
 ## 手で付けた踊りのように: 予備動作・行き過ぎ・根本が先、書いた段も息をする、`life N%` (2026-12-11、DESIGN.md 153、`8d1a18e`)
 
-- Bamen の依頼 3 を入れた。何も書かなくても既定で入る。`Motion\Follow.cs` (新しいファイル、`FigureSolver` は `partial`): `Pose(t)` が PoseCore の姿勢の前後 ±0.5 秒 (コマ 35 個) から、予備動作と行き過ぎ (加速度を読む重み、遅い動きにはほとんど効かず `@sharp` に一番効く)、肘が手より先、腰が横へ運ぶと胸が遅れる、を足す。手が体の場所・相手の手・マイク・座って腿にある間は動かさない。脚・腰・足は変えない。ほかに、腕の語の繰り返しを毎回数度ずつ変える (`Varied`、ハッシュ、乱数なし)、方向で送る腕の肘を 12° 曲げたまま (`StraightArm`)、書いた `torso`・`head` も 0.6 倍で息をする (`Solver.cs` の `WrittenLife`。94.1 の「書いた段は変えない」を変えた)。
+- Hanamichi の依頼 3 を入れた。何も書かなくても既定で入る。`Motion\Follow.cs` (新しいファイル、`FigureSolver` は `partial`): `Pose(t)` が PoseCore の姿勢の前後 ±0.5 秒 (コマ 35 個) から、予備動作と行き過ぎ (加速度を読む重み、遅い動きにはほとんど効かず `@sharp` に一番効く)、肘が手より先、腰が横へ運ぶと胸が遅れる、を足す。手が体の場所・相手の手・マイク・座って腿にある間は動かさない。脚・腰・足は変えない。ほかに、腕の語の繰り返しを毎回数度ずつ変える (`Varied`、ハッシュ、乱数なし)、方向で送る腕の肘を 12° 曲げたまま (`StraightArm`)、書いた `torso`・`head` も 0.6 倍で息をする (`Solver.cs` の `WrittenLife`。94.1 の「書いた段は変えない」を変えた)。
 - **`life N%`** (一番上の行): 0〜200%、既定 100%、`life 0%` は書いた通りだけ (まばたきも無し)。補完・hover・色付け・文法書 (「A body moves as a person's does」) に足し、`docs\GRAMMAR_FOR_LLM.md` を作り直した。CHANGELOG の Unreleased にも。
 - **速さの警告 SH2003 は書いた通りの姿勢で測る** (`Posed.Written`)。手持ちの譜 472 本と自己紹介の譜で診断の差 0。試験 783 件 (`FollowTests` 7 つ、`LifeTests` 1 つ書き換え、座る試験は `Solver.Follow(false)` で語を測る)、拡張 55 件。解く時間は大きな譜で +16%。
 - 測る道具は `out\follow\` (git に入らない): `probe.cs FILE JOINT FROM TO` (追従のある・なしで関節の道)、`diags.cs FILES…` (診断の差と時間)、`bend.cs`。`dotnet run out\follow\probe.cs -- …` で動く。
-- 拡張は入れ直した (Reload Window)。Bamen の `REQUESTS.md` の 3 の行は `fixed 8d1a18e` に書き換えた (**Bamen のリポジトリにはコミットしていない**: 前の 1・2 と同じく Bamen 側が確かめて `done` にしてコミットする)。
-- **ユーザーの目はまだ**: Bamen が自己紹介を撮り直して見せる。見て強すぎ・弱すぎなら `Follow.cs` の頭の数 (Snap・Spread・SwayLean・VaryMost・SoftElbow) と `WrittenLife` を動かす。**入れていない候補**: 骨盤の傾き (立つ脚の腰が上がる)、拍ごとの自動の上下 (groove)、指の力の抜け、手首の遅れ。オーナーが見た結果で次を決める。
+- 拡張は入れ直した (Reload Window)。Hanamichi の `REQUESTS.md` の 3 の行は `fixed 8d1a18e` に書き換えた (**Hanamichi のリポジトリにはコミットしていない**: 前の 1・2 と同じく Hanamichi 側が確かめて `done` にしてコミットする)。
+- **ユーザーの目はまだ**: Hanamichi が自己紹介を撮り直して見せる。見て強すぎ・弱すぎなら `Follow.cs` の頭の数 (Snap・Spread・SwayLean・VaryMost・SoftElbow) と `WrittenLife` を動かす。**入れていない候補**: 骨盤の傾き (立つ脚の腰が上がる)、拍ごとの自動の上下 (groove)、指の力の抜け、手首の遅れ。オーナーが見た結果で次を決める。
 
-## Bamen はキャラクターを Shosa の部品で描く (2026-12-10、DESIGN.md 152)
+## Hanamichi はキャラクターを Shosa の部品で描く (2026-12-10、DESIGN.md 152)
 
-- Bamen の動画の握手がめり込む原因は、Bamen のプレビューが 11-23 の写しで `join.js` などが無かったこと。Shosa の拡張が `dist/characters.js` と API (`charactersVersion` 1、`charactersScript`) を出し、Bamen のプレビューはそれを読む。無ければ Bamen の控え (`tools\sync-shosa-preview.ps1` で作り直す)。**`src/preview` の characters・join・face・hands・touch・juggle・mic・arms・clearance の呼び方を変えたら `library.js` の版を上げ、Bamen の `shosaparts.js` の `KNOWN` と合わせる**。中身の直しは Shosa を入れ直すだけで Bamen に届く。
-- 両方の拡張を入れ直した。**ユーザーの目はまだ**: Bamen で `Zunda-to-Metan-no-Jikoshokai` を撮り直して握手を見る。
+- Hanamichi の動画の握手がめり込む原因は、Hanamichi のプレビューが 11-23 の写しで `join.js` などが無かったこと。Shosa の拡張が `dist/characters.js` と API (`charactersVersion` 1、`charactersScript`) を出し、Hanamichi のプレビューはそれを読む。無ければ Hanamichi の控え (`tools\sync-shosa-preview.ps1` で作り直す)。**`src/preview` の characters・join・face・hands・touch・juggle・mic・arms・clearance の呼び方を変えたら `library.js` の版を上げ、Hanamichi の `shosaparts.js` の `KNOWN` と合わせる**。中身の直しは Shosa を入れ直すだけで Hanamichi に届く。
+- 両方の拡張を入れ直した。**ユーザーの目はまだ**: Hanamichi で `Zunda-to-Metan-no-Jikoshokai` を撮り直して握手を見る。
 
 ## 文法書の整理と、腕は頭を通らない (2026-12-08、DESIGN.md 145・146)
 
@@ -30,7 +30,7 @@
 
 ## 相手の所まで歩く `go.b` (2026-12-10、DESIGN.md 151)
 
-- ユーザーの依頼で新しい語。`steps { go.b:4 }` で b の前 0.9 m (`go.b(1.2m)`) まで歩き、向き合う。二人とも歩けば真ん中で出会う。試験 776 件。**ユーザーの目はまだ** (Bamen の譜の Bridge は今の書き方のまま。書き換えるなら `go.metan` / `go.zunda`)。
+- ユーザーの依頼で新しい語。`steps { go.b:4 }` で b の前 0.9 m (`go.b(1.2m)`) まで歩き、向き合う。二人とも歩けば真ん中で出会う。試験 776 件。**ユーザーの目はまだ** (Hanamichi の譜の Bridge は今の書き方のまま。書き換えるなら `go.metan` / `go.zunda`)。
 
 ## 握手は手のひらどうし (2026-12-10、DESIGN.md 150)
 
@@ -38,7 +38,7 @@
 
 ## 首は 55° まで、残りは目で (2026-12-10、DESIGN.md 149)
 
-- ユーザー: Bamen の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa` で、ずんだもんがめたんを見る首が 90° 横を向く。→ 首は胸に対して 40° から頭打ち、最大 55°。残りはクリップの `eyes` (度) で、プレビューが VRM の目を横へ向ける。書き手が `shoulders` をひねればその分遠くを向ける。試験 772 件。**ユーザーの目はまだ** (Reload Window して、その 146 行目あたり)。
+- ユーザー: Hanamichi の `samples\stage\Zunda-to-Metan-no-Jikoshokai.shosa` で、ずんだもんがめたんを見る首が 90° 横を向く。→ 首は胸に対して 40° から頭打ち、最大 55°。残りはクリップの `eyes` (度) で、プレビューが VRM の目を横へ向ける。書き手が `shoulders` をひねればその分遠くを向ける。試験 772 件。**ユーザーの目はまだ** (Reload Window して、その 146 行目あたり)。
 
 ## Claude Code 向けの MCP サーバー `shosa mcp` と登録の確認 (2026-12-07、DESIGN.md 144)
 
@@ -231,14 +231,14 @@ Lily# のセッション経由のユーザーの依頼「MCP サーバーは確�
 - **ユーザーの目はまだ**。**残り**: 胴の場所 (`chest` `hip` `belly` `shoulder`、`clap`)、向きの語で埋まった手を知らせること (122.2 の「まだ」)。
 - `out\pv\corpus` の `juggle.takeouts`・`takeouts-test` の控えは 13:38 のテイクアウトの変更より前のもの: 次にソルバーを速くする前に `--dump` し直す。
 
-## 座る: `height { sit(0.45m) }` (2026-11-25 の 5 つ目のセッション、DESIGN.md 121、Bamen の依頼 1)
+## 座る: `height { sit(0.45m) }` (2026-11-25 の 5 つ目のセッション、DESIGN.md 121、Hanamichi の依頼 1)
 
 - **語**: 高さの段の `sit(0.45m)` (かっこは床から座面まで。`sit` だけなら 0.45 m。0.1〜0.8 m)。ほかの高さ (`mid` など) で立つ。移りは高さの決まりどおり前の語の時間: `mid:2 then:2 sit(0.45m):4 then:4 then:2 mid`。
 - **ソルバー** (`Solver.cs` の `SitAt`・`Core`・`TrunkAt`、`Rig.SeatHip`・`Rig.SeatBack`): 足はそのまま、腰が座面の 0.09 m 上・かかとの後ろ 0.45 m (椅子) へまっすぐ。途中は胴が前へ 28° まで傾く (`torso` の段の上に足す)。座っている間は体重の揺れを止め、書いていない腕と `down` は手を腿に置く (`ArmOf.Rest`)。座っている間・移りの間に足が動くと SH2024 (踊り手ごとに最初の 1 語)。
 - **確かめた**: 連続写真 (`out\sit\`)、clip の数、2 人で違う座面、ずん子 (`out\sit\vrm.shosa` を `run-shots.ps1`)。試験 `SitTests` 8 件、全部で 530 件。前からの 60 譜は数も IR も同じ。見本 `samples\sit.shosa`。
 - **ユーザーの目はまだ**。拡張は入れ直した (各ウィンドウで Reload Window して `samples\sit.shosa` をプレビュー)。
-- 入れていない: 背もたれ・ひじ掛け、脚を組む、足が浮く高い椅子、床に座る。向き合って座る 2 人が同時に立つと、前かがみの頭が近づく (0.6 m 離れで重なりかけた。SH2007 は出なかった): Bamen の見本で気になれば、立つ時刻をずらすか `SitLean` を見直す。
-- **曲がった道 (依頼 2)**: `leftFoot.fwd@turn(left(15))` の歩を続けると弧 (121.3)。文法書の「言えないこと」から外し「The feet」に書き方を足した。行き先を言う語 (「b の前まで歩く」) は Bamen の答え待ち。
+- 入れていない: 背もたれ・ひじ掛け、脚を組む、足が浮く高い椅子、床に座る。向き合って座る 2 人が同時に立つと、前かがみの頭が近づく (0.6 m 離れで重なりかけた。SH2007 は出なかった): Hanamichi の見本で気になれば、立つ時刻をずらすか `SitLean` を見直す。
+- **曲がった道 (依頼 2)**: `leftFoot.fwd@turn(left(15))` の歩を続けると弧 (121.3)。文法書の「言えないこと」から外し「The feet」に書き方を足した。行き先を言う語 (「b の前まで歩く」) は Hanamichi の答え待ち。
 
 ## 編集のたびに固まらないように (2026-11-25、DESIGN.md 120)
 
@@ -264,7 +264,7 @@ Lily# のセッション経由のユーザーの依頼「MCP サーバーは確�
   - **長さが変わる編集もパッチで** (120.16): 末尾に小節を足す・削る編集 (曲に合わせない譜ではいちばん多い) は、クリップ丸ごと送り直し・全コマやり直しだった → パッチに `counts` を足し、ページは前に無かったコマだけ「変わった」とする。テイクアウトの末尾に 2 秒足して 約 100 → 14〜20 ms。試験 `ClipPatchTests`・`patch.test.mjs`。
   - ★ 120.15・120.16 の数は **静かな窓の外** (CPU 13〜32%) で測った。差が大きいので結論は変わらない見込みだが、数を引くときは測り直す。
 - **ユーザーが見るのはこれから**。120.16 まで拡張に入れ直した (2026-11-25 10:33 のサーバー。各ウィンドウで Reload Window)。残り: (1) 開いたとき・テンポを変えたとき・キャラクターを替えたときのページの全コマ (ずんだもんとめたん 320 ms、demo 約 450 ms)。(2) サーバーの編集 1 回 約 37 ms の大半はソルバー (6 本で約 28 ms: `Chain` が段の頭から語を探す所が候補。静かな窓でプロファイルしてから)。(3) `juggle` はパッチでも丸ごと送る (160〜260 KB、読むのは 1〜2 ms)。束縛の差分はもう要らない (120.14)。ソルバーを時間の窓で差分にするのは、いまの作りでは正しさの根拠が取れないのでしていない。
-- Bamen の依頼 1・2 は 5 つ目のセッションで答えた (上の「座る」)。
+- Hanamichi の依頼 1・2 は 5 つ目のセッションで答えた (上の「座る」)。
 
 ## 現在地 (2026-11-22 の終わり)
 
