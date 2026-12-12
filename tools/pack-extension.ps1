@@ -71,7 +71,7 @@ foreach ($rid in $Targets) {
     $vsix = "$Out\shosa-$($vsceTarget[$rid])-$version.vsix"
     Push-Location $stage
     try {
-        cmd /d /s /c "npx --yes @vscode/vsce package --target $($vsceTarget[$rid]) --no-dependencies --out `"$vsix`" < NUL"
+        cmd /d /s /c "npx --yes @vscode/vsce@4.1.1 package --target $($vsceTarget[$rid]) --no-dependencies --out `"$vsix`" < NUL"
         if ($LASTEXITCODE -ne 0) { throw "vsce package $rid failed" }
     } finally { Pop-Location }
 }
