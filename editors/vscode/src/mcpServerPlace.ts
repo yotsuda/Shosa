@@ -99,12 +99,33 @@ export function placeServer(source: string, target: string, exeName: string, alw
   return exe;
 }
 
-/** The place deleted: what a Claude Code still runs stays (Windows), and goes with the next removal. */
+/**
+ * The place deleted: what a Claude Code still runs stays (Windows), and goes with the next removal. File by file:
+ * `fs.rmSync` stops at the first file it cannot delete and leaves the ones after it (Lily#, 2026-12-13).
+ */
 export function removePlace(target: string): void {
+  let entries: fs.Dirent[];
   try {
-    fs.rmSync(target, { recursive: true, force: true });
+    entries = fs.readdirSync(target, { withFileTypes: true });
   } catch {
-    // held by a Claude Code that runs it
+    return;
+  }
+  for (const entry of entries) {
+    const p = path.join(target, entry.name);
+    if (entry.isDirectory()) {
+      removePlace(p);
+      continue;
+    }
+    try {
+      fs.unlinkSync(p);
+    } catch {
+      // held by a Claude Code that runs it
+    }
+  }
+  try {
+    fs.rmdirSync(target);
+  } catch {
+    // not empty: something in it is held
   }
 }
 

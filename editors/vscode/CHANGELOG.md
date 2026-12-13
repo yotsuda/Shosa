@@ -13,7 +13,7 @@
 
 - File > New File… names the item **Shosa File**.
 
-- **Lily#'s stems, version 2**: the preview's mixer reads the sound of a song from a Lily# whose stems API is `stemsVersion: 2` (the audio beside a chart is called `audio` there now). With an older Lily# the song sounds from its notes, as with no stems API.
+- **Lily#'s stems, version 2**: the preview's mixer reads the sound of a song from a Lily# whose stems API is `stemsVersion: 2`, Lily# 0.20.0 or later (the audio beside a chart is called `audio` there now). With an older Lily# the song sounds from its notes, as with no stems API.
 
 - **Hand in hand**: an arm can take another dancer's hand by its side — `a { leftArm { b.rightHand.low } }` with `b { rightArm { a.leftHand.low } }` is two side by side holding their inner hands (until now only hands of the same side met: a handshake), and two who face take both hands straight across. `neighbor` in place of a role is whoever stands next to the dancer on that arm's side, so one role danced by a whole line says it: `arms { neighbor.hand:2 then:6 }` joins the line, `neighbor.hand.high` lifts the joined hands, and the free arm of each end hangs (lifted with the line, it goes up open). The hands stay joined while the dancers walk, sway and bow, and a lifted hand turns to the one it holds by itself, palm to palm. In the preview the characters' own hands are brought together (a child beside a grown-up holds hands too). `shosa:idol` has `curtainCall` (hands taken, lifted, a bow under them), and `samples/holding-hands.shosa` shows it. Two who let go of each other at once (a handshake, a high five) now leave the place where they met: each used to follow the other's hand on its way down.
 
