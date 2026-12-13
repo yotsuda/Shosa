@@ -2,7 +2,7 @@
   "name": "shosa",
   "displayName": "Shosa 3D Choreographer",
   "description": "Write movement as text, or have an AI write it, and watch 3D characters dance, sing and juggle to a song.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "yotsuda",
   "author": "Yoshifumi Tsuda",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-14
 
 - **A body that moves as a person's does**: before a big movement a part now winds up a little the other way, goes a few centimetres past where it stops and settles back, and the elbow leads the hand; the chest is left behind for a moment when the hips carry it aside, and goes a little past where they stop. A word said again is said a few degrees differently each time, the same every time the text is the same, and an arm sent in a direction keeps its elbow a little bent (`bent(0)` straightens it). A written `torso` and `head` breathe and drift too, about half as much as unwritten ones, where they used to stand like posts. A slow movement has almost none of it, a `@sharp` one the most; a hand held at a place (`chest`, `clap`, `hip`, another's hand, the mic, the thigh sitting) stays exactly there, and what is too fast is still judged on the words alone. `life 50%` at the top of a file is half of all of it, `life 0%` none: the body moves exactly as written (up to `life 200%`).
 - **Hands together on a character with narrow shoulders**: a clap, a prayer, hands pressed: the preview puts the two hands side by side as the figure has them, the left on the left. On a character whose shoulders are narrower than the figure's the wrists came in past each other, the forearms crossed and the hands went into each other.
